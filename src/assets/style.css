@@ -343,3 +343,25 @@ label.check{flex-direction:row;align-items:center;gap:10px;align-self:end;paddin
   .btn.big{min-width:0;padding:12px 18px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Yılbaşı: gizli Noel sürprizi */
+.snow-cv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60}
+.egg-flake{position:absolute;right:14px;bottom:12px;font-size:.95rem;opacity:.18;transition:opacity .2s,transform .4s}
+.egg-flake:hover{opacity:.7;transform:rotate(60deg)}
+.xmas .egg-flake{opacity:.8}
+.sleigh{position:fixed;top:12vh;left:-260px;z-index:61;pointer-events:none;font-size:2.4rem;display:flex;gap:4px;animation:sleigh 11s linear infinite;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+.sleigh span{display:inline-block;transform:scaleX(-1);animation:hop .6s ease-in-out infinite alternate}
+.sleigh span:nth-child(2){animation-delay:.15s}.sleigh span:nth-child(3){animation-delay:.3s}.sleigh span:nth-child(4){animation-delay:.45s;font-size:2.8rem}
+@keyframes sleigh{0%{left:-260px;top:14vh}50%{top:7vh}100%{left:110vw;top:16vh}}
+@keyframes hop{to{transform:scaleX(-1) translateY(-8px)}}
+.xmas-lights{position:absolute;left:18px;right:18px;top:-9px;display:flex;justify-content:space-between;pointer-events:none}
+.xmas-lights::before{content:"";position:absolute;left:0;right:0;top:5px;height:2px;border-radius:2px;background:rgba(255,255,255,.25)}
+.xmas-lights i{width:10px;height:14px;border-radius:50% 50% 45% 45%;position:relative;animation:glow 1.2s ease-in-out infinite alternate}
+.xmas-lights i:nth-child(4n+1){background:#ef4444;color:#ef4444}.xmas-lights i:nth-child(4n+2){background:#22c55e;color:#22c55e;animation-delay:.3s}
+.xmas-lights i:nth-child(4n+3){background:#facc15;color:#facc15;animation-delay:.6s}.xmas-lights i:nth-child(4n){background:#3b82f6;color:#3b82f6;animation-delay:.9s}
+@keyframes glow{from{opacity:.35;box-shadow:none}to{opacity:1;box-shadow:0 0 12px 3px currentColor}}
+.xmas .counter-card{border-color:rgba(239,68,68,.45);background:linear-gradient(160deg,rgba(220,38,38,.12),rgba(22,163,74,.1))}
+.xmas .cd-u b{background:linear-gradient(180deg,#fca5a5,#ef4444);-webkit-background-clip:text;background-clip:text;color:transparent}
+.xmas .cd-u:nth-child(even) b{background:linear-gradient(180deg,#86efac,#16a34a);-webkit-background-clip:text;background-clip:text}
+.xmas .counter-title::after{content:" 🎄"}
+.xmas .progress-bar{background:repeating-linear-gradient(-45deg,#ef4444 0 10px,#fff 10px 20px)}

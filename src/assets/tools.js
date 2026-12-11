@@ -566,6 +566,68 @@
     sel.addEventListener('change', load); load();
   }
 
-  const map = { home, dunya, cevirici, hafta, gerisayim, tatiller, kalan: () => dayCalc('kalan'), oldu: () => dayCalc('oldu'), fark, uyku, yas, unix, alarm, krono, zamanlayici, pomodoro, namaz };
+  /* ---------- Yılbaşı: gizli Noel sürprizi 🎄 ---------- */
+  function yilbasiEgg() {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let on = false, cv, raf, flakes = [], sleigh, lights, music = null;
+    const card = $('.counter-card');
+    function snow(intense) {
+      cv = document.createElement('canvas'); cv.className = 'snow-cv'; document.body.appendChild(cv);
+      const ctx = cv.getContext('2d'); const fit = () => { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }; fit(); addEventListener('resize', fit);
+      const n = intense ? 180 : 60;
+      flakes = Array.from({ length: n }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 2.6 + .8, s: Math.random() * .6 + .3, w: Math.random() * 6.28 }));
+      (function draw() {
+        ctx.clearRect(0, 0, cv.width, cv.height); ctx.fillStyle = 'rgba(255,255,255,.85)';
+        for (const f of flakes) {
+          f.y += f.s * .0016 * (intense ? 1.4 : 1); f.w += .02; f.x += Math.sin(f.w) * .0006;
+          if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+          ctx.beginPath(); ctx.arc(f.x * cv.width, f.y * cv.height, f.r * devicePixelRatio, 0, 6.29); ctx.fill();
+        }
+        raf = requestAnimationFrame(draw);
+      })();
+    }
+    const unsnow = () => { cancelAnimationFrame(raf); cv?.remove(); cv = null; };
+    function jingle() { // Jingle Bells (1857, kamu malı)
+      const N = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
+      const song = 'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2'.split(' ');
+      try {
+        const a = window.AT.audio(); let t = a.currentTime + .05; const beat = .28;
+        for (const n of song) {
+          const f = N[n[0]], d = parseFloat(n.slice(1)) * beat;
+          [[f, .22], [f * 2, .06]].forEach(([fr, v]) => {
+            const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = fr;
+            g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d * .95 + .15);
+            o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .2);
+          });
+          t += d;
+        }
+      } catch (e) {}
+    }
+    function start(auto) {
+      on = true; unsnow(); snow(!auto);
+      if (auto) return;
+      document.body.classList.add('xmas');
+      if (!reduce) { sleigh = document.createElement('div'); sleigh.className = 'sleigh'; sleigh.innerHTML = '<span>🦌</span><span>🦌</span><span>🦌</span><span>🛷🎅</span>'; document.body.appendChild(sleigh); }
+      lights = document.createElement('div'); lights.className = 'xmas-lights'; lights.innerHTML = '<i></i>'.repeat(18); card.prepend(lights);
+      jingle(); toast('🎅 Ho ho ho! Mutlu Noeller ve iyi yıllar!');
+    }
+    function stop() { on = false; document.body.classList.remove('xmas'); unsnow(); sleigh?.remove(); lights?.remove(); toast('Noel modu kapandı ❄️'); }
+    const toggle = () => (on && !cv?.dataset.auto ? stop() : start(false));
+    // Tetikleyiciler: klavyeden "noel" / "xmas" yaz, sayfa ikonuna hızlıca 5 kez tıkla ya da sayaç altındaki ❄'ye bas
+    let buf = '';
+    document.addEventListener('keydown', (e) => {
+      if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.key.length !== 1) return;
+      buf = (buf + e.key.toLocaleLowerCase('tr')).slice(-6);
+      if (buf.endsWith('noel') || buf.endsWith('xmas')) { buf = ''; toggle(); }
+    });
+    let clicks = [];
+    $('.page-ico')?.addEventListener('click', () => { const t = Date.now(); clicks = clicks.filter((x) => t - x < 2000).concat(t); if (clicks.length >= 5) { clicks = []; toggle(); } });
+    const flake = document.createElement('button'); flake.className = 'egg-flake'; flake.title = '?'; flake.setAttribute('aria-label', 'Sürpriz'); flake.textContent = '❄'; flake.addEventListener('click', toggle); card.appendChild(flake);
+    // 20 Aralık – 6 Ocak arasında hafif kar kendiliğinden yağar
+    const d = ist(); const m = d.getUTCMonth(), day = d.getUTCDate();
+    if (!reduce && ((m === 11 && day >= 20) || (m === 0 && day <= 6))) { start(true); on = false; if (cv) cv.dataset.auto = '1'; }
+  }
+
+  const map = { yilbasi: yilbasiEgg, home, dunya, cevirici, hafta, gerisayim, tatiller, kalan: () => dayCalc('kalan'), oldu: () => dayCalc('oldu'), fark, uyku, yas, unix, alarm, krono, zamanlayici, pomodoro, namaz };
   try { if (map[page]) map[page](); counters(); } catch (e) { console.error(e); }
 })();
