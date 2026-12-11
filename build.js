@@ -1,0 +1,135 @@
+// Alp Tek — statik site üreticisi. Kullanım: node build.js  → ./dist
+const fs = require('fs');
+const path = require('path');
+const { pages, groups, site } = require('./src/pages');
+const icons = require('./src/icons');
+
+const SITE_URL = (process.env.SITE_URL || site.url).replace(/\/$/, '');
+const DIST = path.join(__dirname, 'dist');
+const VERSION = Date.now().toString(36);
+
+fs.rmSync(DIST, { recursive: true, force: true });
+fs.mkdirSync(DIST, { recursive: true });
+
+const href = (p) => (p.slug ? `/${p.slug}/` : '/');
+const ico = (n, c = '') => `<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true">${icons[n] || icons.clock}</svg>`;
+
+function nav(active) {
+  return groups.map((g) => {
+    const items = pages.filter((p) => p.group === g.id).map((p) =>
+      `<a class="nav-item${p.id === active ? ' active' : ''}" href="${href(p)}" data-id="${p.id}">${ico(p.icon)}<span>${p.nav}</span>${p.badge ? `<em class="badge">${p.badge}</em>` : ''}</a>`).join('');
+    return `<div class="nav-group"><div class="nav-label">${g.label}</div>${items}</div>`;
+  }).join('');
+}
+
+const adSlot = (kind) => site.adsenseClient
+  ? `<div class="ad ad-${kind}"><ins class="adsbygoogle" style="display:block" data-ad-client="${site.adsenseClient}" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>`
+  : '';
+
+function layout(p) {
+  const url = SITE_URL + href(p);
+  const title = p.id === 'home' ? `${site.name} · Canlı Saat ve Zaman Araçları` : `${p.title} | ${site.name}`;
+  const navData = JSON.stringify(pages.filter(x => !x.hidden).map((x) => ({ id: x.id, t: x.nav, h: href(x), i: x.icon, g: x.group, k: x.keywords || '' })));
+  const faq = p.faq ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) })}</script>` : '';
+  const faqHtml = p.faq ? `<h2>Sıkça Sorulan Sorular</h2><div class="faq">${p.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>` : '';
+  return `<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${title}</title>
+<meta name="description" content="${p.desc}">
+<link rel="canonical" href="${url}">
+<meta name="theme-color" content="#08090f">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${site.name}">
+<meta property="og:title" content="${title}"><meta property="og:description" content="${p.desc}"><meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE_URL}/assets/og.svg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css?v=${VERSION}">
+<script>try{var s=JSON.parse(localStorage.getItem('at:prefs')||'{}');document.documentElement.dataset.theme=s.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(s.accent)document.documentElement.dataset.accent=s.accent}catch(e){}</script>
+${site.adsenseClient ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${site.adsenseClient}" crossorigin="anonymous"></script>` : ''}
+${faq}
+</head>
+<body data-page="${p.id}">
+<div class="bg-fx" aria-hidden="true"><i></i><i></i><i></i></div>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="/"><span class="logo">${ico('logo')}</span><span><b>Alp Tek</b><small>Alp Yazılım</small></span></a>
+  <button class="search-btn" data-open-palette>${ico('search')}<span>Araç ara…</span><kbd>Ctrl K</kbd></button>
+  <div class="nav-fav" id="navFav"></div>
+  <nav class="nav">${nav(p.id)}</nav>
+  <div class="side-foot"><span class="dot-live"></span><span id="sideClock" class="mono">--:--:--</span><span class="muted">İstanbul</span></div>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="shell">
+  <header class="topbar">
+    <button class="icon-btn only-mobile" id="menuBtn" aria-label="Menü">${ico('menu')}</button>
+    <div class="crumb">${p.id === 'home' ? '' : `<a href="/">Ana Sayfa</a>${ico('chev')}`}<span>${p.nav}</span></div>
+    <div class="top-actions">
+      <button class="icon-btn" data-open-palette aria-label="Ara">${ico('search')}</button>
+      <button class="icon-btn fav-toggle" id="favBtn" aria-label="Favorilere ekle" title="Favorilere ekle">${ico('star')}</button>
+      <button class="icon-btn" id="shareBtn" aria-label="Paylaş" title="Paylaş">${ico('share')}</button>
+      <div class="accent-pick" id="accentPick" title="Vurgu rengi"><button data-accent="violet"></button><button data-accent="cyan"></button><button data-accent="emerald"></button><button data-accent="amber"></button><button data-accent="rose"></button></div>
+      <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir" title="Tema">${ico('sun', 'i-sun')}${ico('moon', 'i-moon')}</button>
+    </div>
+  </header>
+  <main class="main">
+    ${adSlot('top')}
+    ${p.id === 'home' ? '' : `<div class="page-head"><span class="page-ico">${ico(p.icon)}</span><div><h1>${p.title}</h1><p>${p.lead || p.desc}</p></div></div>`}
+    <div class="tool" id="tool">${p.tool}</div>
+    ${adSlot('mid')}
+    ${p.article ? `<article class="article card">${p.article}${faqHtml}</article>` : ''}
+    ${p.related !== false ? related(p) : ''}
+  </main>
+  <footer class="footer">
+    <div><b>Alp Tek</b> · Alp Yazılım © <span id="year">2026</span></div>
+    <div class="foot-links"><a href="/hakkinda/">Hakkında</a><a href="/gizlilik/">Gizlilik</a><a href="/sitemap.xml">Site Haritası</a></div>
+  </footer>
+</div>
+<div class="palette" id="palette" hidden><div class="palette-box"><div class="palette-in">${ico('search')}<input id="paletteInput" placeholder="Araç ara… (ör. alarm, yks, hafta)" autocomplete="off"><kbd>Esc</kbd></div><div class="palette-list" id="paletteList"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>window.__PAGES=${navData};window.__ICONS=${JSON.stringify(icons)};</script>
+<script src="/assets/app.js?v=${VERSION}"></script>
+<script src="/assets/tools.js?v=${VERSION}"></script>
+</body>
+</html>`;
+}
+
+function related(p) {
+  const pool = pages.filter((x) => !x.hidden && x.id !== p.id && (p.id === 'home' ? true : x.group === p.group || x.id === 'home'));
+  const list = p.id === 'home' ? [] : pool.slice(0, 6);
+  if (!list.length) return '';
+  return `<section class="related"><h2>Diğer araçlar</h2><div class="tool-grid">${list.map(card).join('')}</div></section>`;
+}
+const card = (x) => `<a class="tool-card" href="${href(x)}"><span class="tc-ico">${ico(x.icon)}</span><span class="tc-t">${x.nav}</span><span class="tc-d">${x.short || ''}</span></a>`;
+
+// Ana sayfadaki araç ızgarası
+const homeGrid = groups.map((g) => `<div class="grid-group"><h3>${g.label}</h3><div class="tool-grid">${pages.filter(p => p.group === g.id && p.id !== 'home').map(card).join('')}</div></div>`).join('');
+
+for (const p of pages) {
+  if (p.tool) p.tool = p.tool.replace('{{HOME_GRID}}', homeGrid);
+  const dir = p.slug ? path.join(DIST, p.slug) : DIST;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'index.html'), layout(p));
+}
+
+// 404
+fs.writeFileSync(path.join(DIST, '404.html'), layout({ id: '404', slug: '404', nav: 'Sayfa bulunamadı', title: 'Sayfa bulunamadı', icon: 'hourglass', desc: 'Aradığınız sayfa bulunamadı.', lead: 'Aradığınız sayfa taşınmış ya da hiç var olmamış olabilir. Zaman herkesi yanıltır.', tool: `<div class="card center"><p class="big-num">404</p><a class="btn primary" href="/">Ana sayfaya dön</a></div>`, related: false }));
+
+// Statik dosyalar
+const copy = (src, dst) => { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); };
+for (const f of fs.readdirSync(path.join(__dirname, 'src/assets'))) copy(path.join(__dirname, 'src/assets', f), path.join(DIST, 'assets', f));
+for (const f of fs.readdirSync(path.join(__dirname, 'src/root'))) copy(path.join(__dirname, 'src/root', f), path.join(DIST, f));
+// service worker sürümü
+const swp = path.join(DIST, 'sw.js');
+fs.writeFileSync(swp, fs.readFileSync(swp, 'utf8').replace('__VERSION__', VERSION));
+
+// sitemap + robots
+const today = new Date().toISOString().slice(0, 10);
+fs.writeFileSync(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${SITE_URL}${href(p)}</loc><lastmod>${today}</lastmod><priority>${p.id === 'home' ? '1.0' : '0.8'}</priority></url>`).join('\n')}\n</urlset>\n`);
+fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+if (site.adsenseClient) fs.writeFileSync(path.join(DIST, 'ads.txt'), `google.com, ${site.adsenseClient.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n`);
+
+console.log(`✓ ${pages.length} sayfa üretildi → dist/ (SITE_URL=${SITE_URL})`);
