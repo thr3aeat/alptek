@@ -1,9 +1,11 @@
 // Alp Tek — sayfa tanımları
 const site = {
   name: 'Alp Tek',
-  url: 'https://alptek.my.to',
+  url: 'https://alp.my.to',
   // Google AdSense yayıncı kimliğiniz (ör. 'ca-pub-1234567890123456'). Boşsa reklam alanları hiç gösterilmez.
   adsenseClient: '',
+  // Google Search Console doğrulama kodu (HTML etiketi yöntemi, yalnızca content değeri)
+  googleVerify: '',
 };
 
 const groups = [

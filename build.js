@@ -7,6 +7,7 @@ const icons = require('./src/icons');
 const SITE_URL = (process.env.SITE_URL || site.url).replace(/\/$/, '');
 const DIST = path.join(__dirname, 'dist');
 const VERSION = Date.now().toString(36);
+const GOOGLE_VERIFY = process.env.GOOGLE_SITE_VERIFICATION || site.googleVerify || '';
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
@@ -40,6 +41,8 @@ function layout(p) {
 <title>${title}</title>
 <meta name="description" content="${p.desc}">
 <link rel="canonical" href="${url}">
+${GOOGLE_VERIFY ? `<meta name="google-site-verification" content="${GOOGLE_VERIFY}">` : ""}
+<meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#08090f">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${site.name}">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${p.desc}"><meta property="og:url" content="${url}">
