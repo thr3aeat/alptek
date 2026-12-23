@@ -155,7 +155,9 @@
   function zonedToUtc(y, mo, d, h, mi, tz) { const guess = Date.UTC(y, mo - 1, d, h, mi); const off = tzOffsetMin(tz, guess); let r = guess - off * 60000; const off2 = tzOffsetMin(tz, r); if (off2 !== off) r = guess - off2 * 60000; return r; }
   function fullscreen(el) {
     if (document.fullscreenElement) { document.exitFullscreen(); return; }
-    (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch?.(() => {});
+    const fake = () => { el.classList.toggle('fs'); document.body.classList.toggle('has-fs', el.classList.contains('fs')); if (window.AT.onFs) window.AT.onFs(); }; // iPhone: gerçek tam ekran yok
+    const rq = el.requestFullscreen; if (el.classList.contains('fs') || !rq) return fake();
+    const r = rq.call(el); if (r && r.catch) r.catch(fake);
   }
   let wake = null;
   document.addEventListener('fullscreenchange', async () => {
@@ -173,6 +175,24 @@
   const markLite = () => liteBtn && liteBtn.classList.toggle('on', LITE());
   liteBtn && liteBtn.addEventListener('click', () => { prefs.lite = !LITE(); root.classList.toggle('lite', prefs.lite); savePrefs(); markLite(); toast(prefs.lite ? 'Hafif mod açık: efektler kapatıldı' : 'Hafif mod kapalı'); });
   markLite();
+  /* Akıllı tahta */
+  const isBoard = () => root.classList.contains('board');
+  if (!isBoard() && prefs.board == null && window.__big) { // fareyle değil parmakla kullanılan büyük ekran
+    const seen = (e) => { if (e.type === 'pointerdown' && e.pointerType !== 'touch') return; ['pointerdown', 'touchstart'].forEach((k) => removeEventListener(k, seen)); prefs.autoBoard = true; savePrefs(); root.classList.add('board'); keepOn(); };
+    ['pointerdown', 'touchstart'].forEach((k) => addEventListener(k, seen, { passive: true }));
+  }
+  // Tahtada uzun basınca sağ tık menüsü açılmasın, ekran kararmasın
+  document.addEventListener('contextmenu', (e) => { if (isBoard() && !e.target.closest('input,textarea,a')) e.preventDefault(); });
+  let screenLock = null;
+  async function keepOn() { try { if (isBoard() && navigator.wakeLock && !document.hidden && (!screenLock || screenLock.released)) screenLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+  addEventListener('load', keepOn); document.addEventListener('visibilitychange', keepOn);
+  // Donanım ölçümü (bir kez): yavaş işlemci ya da ekran kartsız çizim varsa hafif mod
+  if (prefs.lite == null && !LITE() && !prefs.hw) addEventListener('load', () => setTimeout(() => {
+    let best = 1e9; for (let k = 0; k < 3; k++) { const t = performance.now(); let x = 1; for (let i = 0; i < 3e6; i++) x = (x * 31 + i) | 0; best = Math.min(best, performance.now() - t + (x === .5 ? 1 : 0)); }
+    let soft = false;
+    try { const gl = document.createElement('canvas').getContext('webgl'), d = gl && gl.getExtension('WEBGL_debug_renderer_info'); soft = !gl || (!!d && /swiftshader|llvmpipe|softpipe|basic render|software/i.test(gl.getParameter(d.UNMASKED_RENDERER_WEBGL))); const lose = gl && gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } catch (e) { soft = true; }
+    prefs.hw = { cpu: Math.round(best), soft }; if (best > 14 || soft) { prefs.autoLite = true; root.classList.add('lite'); markLite(); } savePrefs();
+  }, 1200));
   // Cihaz kare hızını tutturamıyorsa hafif moda kendiliğinden geç
   if (prefs.lite == null && !LITE()) addEventListener('load', () => setTimeout(() => {
     let n = 0, slow = 0, last = 0;
@@ -181,8 +201,9 @@
       if (n < 60) requestAnimationFrame(f); else if (slow > 30 && !document.hidden) { prefs.autoLite = true; savePrefs(); root.classList.add('lite'); markLite(); }
     });
   }, 1500));
+  const setAccent = (v) => { prefs.accent = v; window.__look(prefs); savePrefs(); markAccent(); };
   const markAccent = () => $$('#accentPick button').forEach((b) => b.classList.toggle('on', b.dataset.accent === (prefs.accent || 'violet')));
-  $$('#accentPick button').forEach((b) => b.addEventListener('click', () => { prefs.accent = b.dataset.accent; if (prefs.accent === 'violet') delete root.dataset.accent; else root.dataset.accent = prefs.accent; savePrefs(); markAccent(); }));
+  $$('#accentPick button').forEach((b) => b.addEventListener('click', () => { setAccent(b.dataset.accent); }));
   markAccent();
   window.addEventListener('scroll', () => $('.topbar').classList.toggle('scrolled', scrollY > 4), { passive: true });
   $('#year').textContent = new Date().getFullYear();
@@ -244,5 +265,5 @@
   // PWA
   if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
-  window.AT = { LITE, $, $$, store, pad, fmt, TZ, Sync, beep, alarmLoop, askNotify, notify, toast, copy, share, download, ics, split, renderCd, humanLeft, partsIn, tzOffsetMin, zonedToUtc, nf, ico, audio };
+  window.AT = { LITE, prefs, savePrefs, setAccent, fullscreen, $, $$, store, pad, fmt, TZ, Sync, beep, alarmLoop, askNotify, notify, toast, copy, share, download, ics, split, renderCd, humanLeft, partsIn, tzOffsetMin, zonedToUtc, nf, ico, audio };
 })();

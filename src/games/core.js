@@ -42,7 +42,7 @@
 
   /* ---------- İskelet ---------- */
   G.shell = (theme, help) => {
-    root.innerHTML = `<div class="g-bar"><div class="g-hud" id="gHud"></div><div class="g-btns"><button class="icon-btn" id="gHelp" aria-label="Nasıl oynanır" title="Nasıl oynanır">?</button><button class="icon-btn" id="gFull" aria-label="Tam ekran" title="Tam ekran">${ico('max')}</button><button class="icon-btn" id="gSet" aria-label="Oyun ayarları" title="Ayarlar">${ico('gear')}</button></div></div><div class="g-body" id="gBody"></div>`;
+    root.innerHTML = `<div class="g-bar"><div class="g-hud" id="gHud"></div><div class="g-btns"><button class="icon-btn" id="gHelp" aria-label="Nasıl oynanır" title="Nasıl oynanır">?</button><button class="icon-btn" id="gFull" aria-label="Tam ekran" title="Tam ekran">${ico('max')}</button><button class="icon-btn" id="gSet" aria-label="Oyun ayarları" title="Ayarlar">${ico('sliders')}</button></div></div><div class="g-body" id="gBody"></div>`;
     G.theme(theme);
     $('#gHelp').onclick = () => G.modal('Nasıl oynanır?', help, [{ t: 'Anladım', p: 1 }]);
     $('#gSet').onclick = settings;
@@ -132,7 +132,7 @@
   addEventListener('blur', () => { for (const k in K) K[k] = false; });
   G.dir = () => ({ x: (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), y: (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0) });
   G.pointer = (s, h) => {
-    const P = (e) => { const r = s.cv.getBoundingClientRect(), t = e.changedTouches ? e.changedTouches[0] : e; return { x: (t.clientX - r.left) / r.width * s.w, y: (t.clientY - r.top) / r.height * s.h, e }; };
+    const P = (e) => { const r = s.cv.getBoundingClientRect(), t = e.changedTouches ? e.changedTouches[0] : e; return { x: (t.clientX - r.left) / r.width * s.w, y: (t.clientY - r.top) / r.height * s.h, e, id: e.pointerId != null ? e.pointerId : t.identifier }; };
     const on = (n, f, o) => (n[1] ? window : s.cv).addEventListener(n[0], f, o);
     const dn = (e) => { if (e.button) return; if (e.cancelable) e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (h.down) h.down(P(e)); }, mv = (e) => h.move && h.move(P(e)), up = (e) => h.up && h.up(P(e));
     if (window.PointerEvent) { on(['pointerdown'], dn); on(['pointermove', 1], mv); on(['pointerup', 1], up); on(['pointercancel', 1], up); }

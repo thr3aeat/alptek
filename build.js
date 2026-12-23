@@ -89,6 +89,7 @@ ${faq}
       <button class="icon-btn" id="shareBtn" aria-label="Paylaş" title="Paylaş">${ico('share')}</button>
       <button class="icon-btn" id="liteBtn" aria-label="Hafif mod" title="Hafif mod: eski ve yavaş cihazlarda efektleri kapatır">${ico('bolt')}</button>
       <div class="accent-pick" id="accentPick" title="Vurgu rengi"><button data-accent="violet"></button><button data-accent="cyan"></button><button data-accent="emerald"></button><button data-accent="amber"></button><button data-accent="rose"></button></div>
+      <button class="icon-btn" id="setBtn" aria-label="Ayarlar" title="Ayarlar">${ico('sliders')}</button>
       <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir" title="Tema">${ico('sun', 'i-sun')}${ico('moon', 'i-moon')}</button>
     </div>
   </header>
@@ -140,7 +141,7 @@ fs.writeFileSync(path.join(DIST, '404.html'), layout({ id: '404', slug: '404', n
 const copy = (src, dst) => { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); };
 for (const f of fs.readdirSync(path.join(SRC, 'assets'))) if (!/\.(js|css)$/.test(f)) copy(path.join(SRC, 'assets', f), path.join(DIST, 'assets', f));
 const out = (f, s) => { fs.mkdirSync(path.dirname(path.join(DIST, 'assets', f)), { recursive: true }); fs.writeFileSync(path.join(DIST, 'assets', f), s); };
-out('app.js', js(`window.__PAGES=${navData};window.__ICONS=${JSON.stringify(icons)};\n${read('assets/poly.js')}\n${read('assets/app.js')}`));
+out('app.js', js(`window.__PAGES=${navData};window.__ICONS=${JSON.stringify(icons)};\n${read('assets/poly.js')}\n${read('assets/app.js')}\n${read('assets/extras.js')}`));
 out('tools.js', js(read('assets/tools.js')));
 for (const f of fs.readdirSync(path.join(SRC, 'games'))) if (/\.js$/.test(f) && f !== 'pages.js') out('games/' + f, js(read('games/' + f)));
 for (const f of fs.readdirSync(path.join(__dirname, 'src/root'))) copy(path.join(__dirname, 'src/root', f), path.join(DIST, f));

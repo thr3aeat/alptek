@@ -131,6 +131,9 @@ const pages = [
     <button class="seg" data-opt="h12" aria-pressed="false">12 saat</button>
     <button class="seg" id="resync">Yeniden senkronize et</button>
     <button class="seg" data-fullscreen="#heroClock">Tam ekran</button>
+    <button class="seg" data-amb="rain" aria-pressed="false">🌧️ Yağmur</button>
+    <button class="seg" data-amb="fire" aria-pressed="false">🔥 Şömine</button>
+    <button class="seg" data-amb="snow" aria-pressed="false">❄️ Kar</button>
   </div>
 </section>
 <section class="stats">

@@ -9,7 +9,7 @@
   const body = G.shell(TH[0][1], '<ul><li><b>Sol yarıya basılı tut</b> (ya da ↑/W): kızak yükselir, bırakınca alçalır.</li><li><b>Sağ yarıya dokun</b> (ya da boşluk): hediye at. Bacaya düşür!</li><li>Işığı kırmızı evde teyze uyanıktır, terlik fırlatır.</li><li>Her 5. gecede Huysuz Kardan Adam gelir: hediyeleri kafasına yağdır.</li><li>Kurabiyelerle kızağı geliştir.</li></ul>');
   body.innerHTML = '<div id="cvh"></div><div class="g-tools" id="tools"></div>';
   const port = G.portrait(), st = G.stage($('#cvh'), port ? 400 : 680, port ? 500 : 380), GY = st.h - 24; // Patron gecesinde hediye, kızak orta yükseklikteyken Kardan Adam'a denk gelir
-  const bt = (st.w - 208) / 420, BG = 2 * (GY - 70 - (GY / 2 - 60) - 14 - 40 * bt) / (bt * bt); let L, up = false, tx = [];
+  const bt = (st.w - 208) / 420, BG = 2 * (GY - 70 - (GY / 2 - 60) - 14 - 40 * bt) / (bt * bt); let finger = null, L, up = false, tx = [];
   const say = (t, x, y, c) => tx.length < 12 && tx.push({ t, x, y, c: c || '#fff', a: 1 });
   function start(lv) { s.lv = lv; const boss = lv % 5 === 0; L = { lv, boss, y: 120, v: 0, hp: 3 + u('can'), need: boss ? 0 : 5 + Math.min(20, lv), got: 0, miss: 0, combo: 0, x: 0, nx: 300, obs: 2, H: [], P: [], O: [], C: [], cd: 0, inv: 0, end: 0, sp: 120 + Math.min(130, lv * 5), pay: 0, b: boss ? { hp: 6 + lv * .8, m: 6 + lv * .8, t: 0, y: 0 } : null }; tx = []; G.theme(th()[1]); tools(); }
   const th = () => TH[Math.floor((L.lv - 1) / 5) % TH.length];
@@ -47,7 +47,7 @@
   function levels() { let h = '<div class="g-tools">'; for (let i = Math.max(1, s.max - 29); i <= s.max; i++) h += `<button data-l="${i}"><b>${i}</b>${i % 5 ? TH[Math.floor((i - 1) / 5) % 6][0] : '⛄'}</button>`; const m = G.modal('Geceler', h + '</div>', [{ t: 'Kapat' }]); m.box.onclick = (e) => { const b = e.target.closest('[data-l]'); if (b) { m.close(); start(+b.dataset.l); } }; }
   function tools() { $('#tools').innerHTML = '<button data-a="d"><b>🎁</b>Hediye at</button><button data-a="s"><b>🧝</b>Atölye</button><button data-a="l"><b>🌙</b>Geceler</button>'; }
   $('#tools').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; b.blur(); ({ d: drop, s: shop, l: levels })[b.dataset.a](); };
-  G.pointer(st, { down: (p) => { if (p.x < st.w / 2) up = true; else drop(); }, up: () => (up = false) }); G.onkey = (k) => k === ' ' && drop();
+  G.pointer(st, { down: (p) => { if (p.x < st.w / 2) { up = true; finger = p.id; } else drop(); }, up: (p) => { if (p.id === finger) up = false; } }); G.onkey = (k) => k === ' ' && drop();
   start(s.max); G.autosave(() => s); G.loop(update, draw); if (!s.seen) { s.seen = 1; $('#gHelp').click(); }
   G._t = { s, start, update, draw, drop, get L() { return L; } };
 })();
