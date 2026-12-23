@@ -1,12 +1,26 @@
 // Alp Tek — statik site üreticisi. Kullanım: node build.js  → ./dist
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+let esbuild;
+try { esbuild = require('esbuild'); } catch (e) { // yayın ortamında bağımlılık kurulu değilse kur; kurulamazsa derleme hata verip durur
+  require('child_process').execSync('npm install --no-audit --no-fund', { cwd: __dirname, stdio: 'inherit' });
+  esbuild = require('esbuild');
+}
 const { pages, groups, site } = require('./src/pages');
 const icons = require('./src/icons');
 
 const SITE_URL = (process.env.SITE_URL || site.url).replace(/\/$/, '');
 const DIST = path.join(__dirname, 'dist');
-const VERSION = Date.now().toString(36);
+const SRC = path.join(__dirname, 'src');
+const read = (f) => fs.readFileSync(path.join(SRC, f), 'utf8');
+const walk = (d) => fs.readdirSync(d).sort().reduce((a, f) => { const p = path.join(d, f); return a.concat(fs.statSync(p).isDirectory() ? walk(p) : p); }, []);
+// Sürüm = içerik özeti: dosya değişmediyse ziyaretçinin önbelleği geçerli kalır
+const VERSION = walk(SRC).concat(__filename).reduce((h, f) => h.update(fs.readFileSync(f)), crypto.createHash('sha1')).digest('hex').slice(0, 10);
+const js = (code, target = 'es2015') => esbuild.transformSync(code, { loader: 'js', target, minify: true, charset: 'utf8' }).code.trim();
+const inlineSafe = (s) => s.replace(/<\/(script|style)/gi, '<\\/$1');
+const CSS = esbuild.transformSync(read('assets/style.css') + read('assets/game.css'), { loader: 'css', target: ['chrome49', 'safari10'], minify: true, charset: 'utf8' }).code.trim();
+const HEAD_JS = inlineSafe(js(read('head.js'), 'es5')), BOOT_JS = inlineSafe(js(read('boot.js'), 'es5'));
 const GOOGLE_VERIFY = process.env.GOOGLE_SITE_VERIFICATION || site.googleVerify || '';
 
 fs.rmSync(DIST, { recursive: true, force: true });
@@ -27,10 +41,11 @@ const adSlot = (kind) => site.adsenseClient
   ? `<div class="ad ad-${kind}"><ins class="adsbygoogle" style="display:block" data-ad-client="${site.adsenseClient}" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>`
   : '';
 
+const navData = JSON.stringify(pages.filter((x) => !x.hidden).map((x) => ({ id: x.id, t: x.nav, h: href(x), i: x.icon, g: x.group, k: x.keywords || '' })));
+
 function layout(p) {
   const url = SITE_URL + href(p);
   const title = p.id === 'home' ? `${site.name} · Canlı Saat ve Zaman Araçları` : `${p.title} | ${site.name}`;
-  const navData = JSON.stringify(pages.filter(x => !x.hidden).map((x) => ({ id: x.id, t: x.nav, h: href(x), i: x.icon, g: x.group, k: x.keywords || '' })));
   const faq = p.faq ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) })}</script>` : '';
   const faqHtml = p.faq ? `<h2>Sıkça Sorulan Sorular</h2><div class="faq">${p.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>` : '';
   return `<!DOCTYPE html>
@@ -49,14 +64,12 @@ ${GOOGLE_VERIFY ? `<meta name="google-site-verification" content="${GOOGLE_VERIF
 <meta property="og:image" content="${SITE_URL}/assets/og.svg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/style.css?v=${VERSION}">
-<script>try{var s=JSON.parse(localStorage.getItem('at:prefs')||'{}');document.documentElement.dataset.theme=s.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');if(s.accent)document.documentElement.dataset.accent=s.accent}catch(e){}</script>
+<script>${HEAD_JS}</script>
+<style>${CSS}</style>
 ${site.adsenseClient ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${site.adsenseClient}" crossorigin="anonymous"></script>` : ''}
 ${faq}
 </head>
-<body data-page="${p.id}">
+<body data-page="${p.id}"${p.game ? ' class="game-page"' : ''}>
 <div class="bg-fx" aria-hidden="true"><i></i><i></i><i></i></div>
 <aside class="sidebar" id="sidebar">
   <a class="brand" href="/"><span class="logo">${ico('logo')}</span><span><b>Alp Tek</b><small>Alp Yazılım</small></span></a>
@@ -74,6 +87,7 @@ ${faq}
       <button class="icon-btn" data-open-palette aria-label="Ara">${ico('search')}</button>
       <button class="icon-btn fav-toggle" id="favBtn" aria-label="Favorilere ekle" title="Favorilere ekle">${ico('star')}</button>
       <button class="icon-btn" id="shareBtn" aria-label="Paylaş" title="Paylaş">${ico('share')}</button>
+      <button class="icon-btn" id="liteBtn" aria-label="Hafif mod" title="Hafif mod: eski ve yavaş cihazlarda efektleri kapatır">${ico('bolt')}</button>
       <div class="accent-pick" id="accentPick" title="Vurgu rengi"><button data-accent="violet"></button><button data-accent="cyan"></button><button data-accent="emerald"></button><button data-accent="amber"></button><button data-accent="rose"></button></div>
       <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir" title="Tema">${ico('sun', 'i-sun')}${ico('moon', 'i-moon')}</button>
     </div>
@@ -82,6 +96,7 @@ ${faq}
     ${adSlot('top')}
     ${p.id === 'home' ? '' : `<div class="page-head"><span class="page-ico">${ico(p.icon)}</span><div><h1>${p.title}</h1><p>${p.lead || p.desc}</p></div></div>`}
     <div class="tool" id="tool">${p.tool}</div>
+    <script>${BOOT_JS}</script>
     ${adSlot('mid')}
     ${p.article ? `<article class="article card">${p.article}${faqHtml}</article>` : ''}
     ${p.related !== false ? related(p) : ''}
@@ -93,9 +108,9 @@ ${faq}
 </div>
 <div class="palette" id="palette" hidden><div class="palette-box"><div class="palette-in">${ico('search')}<input id="paletteInput" placeholder="Araç ara… (ör. alarm, yks, hafta)" autocomplete="off"><kbd>Esc</kbd></div><div class="palette-list" id="paletteList"></div></div></div>
 <div class="toast" id="toast"></div>
-<script>window.__PAGES=${navData};window.__ICONS=${JSON.stringify(icons)};</script>
-<script src="/assets/app.js?v=${VERSION}"></script>
-<script src="/assets/tools.js?v=${VERSION}"></script>
+<script defer src="/assets/app.js?v=${VERSION}"></script>
+${p.game ? `<script defer src="/assets/games/core.js?v=${VERSION}"></script>
+<script defer src="/assets/games/${p.game}.js?v=${VERSION}"></script>` : `<script defer src="/assets/tools.js?v=${VERSION}"></script>`}
 </body>
 </html>`;
 }
@@ -123,11 +138,15 @@ fs.writeFileSync(path.join(DIST, '404.html'), layout({ id: '404', slug: '404', n
 
 // Statik dosyalar
 const copy = (src, dst) => { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); };
-for (const f of fs.readdirSync(path.join(__dirname, 'src/assets'))) copy(path.join(__dirname, 'src/assets', f), path.join(DIST, 'assets', f));
+for (const f of fs.readdirSync(path.join(SRC, 'assets'))) if (!/\.(js|css)$/.test(f)) copy(path.join(SRC, 'assets', f), path.join(DIST, 'assets', f));
+const out = (f, s) => { fs.mkdirSync(path.dirname(path.join(DIST, 'assets', f)), { recursive: true }); fs.writeFileSync(path.join(DIST, 'assets', f), s); };
+out('app.js', js(`window.__PAGES=${navData};window.__ICONS=${JSON.stringify(icons)};\n${read('assets/poly.js')}\n${read('assets/app.js')}`));
+out('tools.js', js(read('assets/tools.js')));
+for (const f of fs.readdirSync(path.join(SRC, 'games'))) if (/\.js$/.test(f) && f !== 'pages.js') out('games/' + f, js(read('games/' + f)));
 for (const f of fs.readdirSync(path.join(__dirname, 'src/root'))) copy(path.join(__dirname, 'src/root', f), path.join(DIST, f));
 // service worker sürümü
 const swp = path.join(DIST, 'sw.js');
-fs.writeFileSync(swp, fs.readFileSync(swp, 'utf8').replace('__VERSION__', VERSION));
+fs.writeFileSync(swp, fs.readFileSync(swp, 'utf8').replace(/__VERSION__/g, VERSION));
 
 // sitemap + robots
 const today = new Date().toISOString().slice(0, 10);

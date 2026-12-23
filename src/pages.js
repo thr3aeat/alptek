@@ -13,6 +13,7 @@ const groups = [
   { id: 'sayac', label: 'Geri Sayım Sayaçları' },
   { id: 'hesap', label: 'Hesaplama Araçları' },
   { id: 'zaman', label: 'Zamanlayıcılar' },
+  { id: 'oyun', label: 'Oyunlar' },
 ];
 
 // Ortak geri sayım bileşeni
@@ -337,8 +338,10 @@ const pages = [
   {
     id: 'gizlilik', slug: 'gizlilik', group: 'x', hidden: true, nav: 'Gizlilik Politikası', icon: 'logo', related: false,
     title: 'Gizlilik Politikası', desc: 'Alp Tek gizlilik politikası ve çerez kullanımı.',
-    tool: `<section class="card article"><p>Son güncelleme: Aralık 2026</p><h2>Topladığımız veriler</h2><p>Alp Tek üyelik sistemi içermez ve kişisel veri toplamaz. Oluşturduğunuz sayaçlar, alarmlar, favoriler, tema tercihleri ve şehir listeleri yalnızca cihazınızdaki tarayıcı depolamasında (localStorage) saklanır ve sunucularımıza gönderilmez.</p><h2>Üçüncü taraf hizmetler</h2><p>Saat senkronizasyonu için timeapi.io ve worldtimeapi.org, namaz vakitleri için api.aladhan.com servislerine istek gönderilir; bu isteklerde yalnızca teknik bilgiler (IP adresi, tarayıcı bilgisi) ilgili hizmete iletilir. Yazı tipleri Google Fonts üzerinden yüklenir.</p><h2>Reklamlar ve çerezler</h2><p>Sitede Google AdSense reklamları gösterilebilir. Google ve iş ortakları, ziyaretlerinize dayalı reklam sunmak için çerez kullanabilir. Kişiselleştirilmiş reklamları <a href="https://adssettings.google.com" rel="noopener" target="_blank">Google Reklam Ayarları</a> sayfasından kapatabilirsiniz.</p><h2>Verilerinizi silme</h2><p>Tarayıcınızın site verilerini temizleyerek Alp Tek'in cihazınızda sakladığı tüm bilgileri silebilirsiniz.</p></section>`,
+    tool: `<section class="card article"><p>Son güncelleme: Aralık 2026</p><h2>Topladığımız veriler</h2><p>Alp Tek üyelik sistemi içermez ve kişisel veri toplamaz. Oluşturduğunuz sayaçlar, alarmlar, favoriler, tema tercihleri ve şehir listeleri yalnızca cihazınızdaki tarayıcı depolamasında (localStorage) saklanır ve sunucularımıza gönderilmez.</p><h2>Üçüncü taraf hizmetler</h2><p>Saat senkronizasyonu için timeapi.io ve kendi sunucumuz, namaz vakitleri için api.aladhan.com servislerine istek gönderilir; bu isteklerde yalnızca teknik bilgiler (IP adresi, tarayıcı bilgisi) ilgili hizmete iletilir. Yazı tipleri Google Fonts üzerinden yüklenir.</p><h2>Reklamlar ve çerezler</h2><p>Sitede Google AdSense reklamları gösterilebilir. Google ve iş ortakları, ziyaretlerinize dayalı reklam sunmak için çerez kullanabilir. Kişiselleştirilmiş reklamları <a href="https://adssettings.google.com" rel="noopener" target="_blank">Google Reklam Ayarları</a> sayfasından kapatabilirsiniz.</p><h2>Verilerinizi silme</h2><p>Tarayıcınızın site verilerini temizleyerek Alp Tek'in cihazınızda sakladığı tüm bilgileri silebilirsiniz.</p></section>`,
   },
 ];
+
+pages.push(...require('./games/pages'));
 
 module.exports = { site, groups, pages };

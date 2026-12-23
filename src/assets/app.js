@@ -21,12 +21,14 @@
     on(fn) { this.listeners.push(fn); if (this.ok || this.failed) fn(this); },
     emit() { this.listeners.forEach((f) => { try { f(this); } catch (e) { console.error(e); } }); },
   };
+  const LITE = () => document.documentElement.classList.contains('lite');
+  const conn = navigator.connection || {};
+  const slowNet = () => !!conn.saveData || /2g|3g/.test(conn.effectiveType || '');
   const sources = [
     { name: 'timeapi.io', url: 'https://timeapi.io/api/time/current/zone?timeZone=UTC', parse: (j) => Date.parse(String(j.dateTime).slice(0, 23) + 'Z') },
-    { name: 'worldtimeapi.org', url: 'https://worldtimeapi.org/api/timezone/Etc/UTC', parse: (j) => (j.utc_datetime ? Date.parse(j.utc_datetime) : j.unixtime * 1000) },
   ];
   async function sampleOnce(src) {
-    const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 4000);
+    const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 2500);
     const t0 = performance.now(), w0 = Date.now();
     const r = await fetch(src.url + (src.url.includes('?') ? '&' : '?') + '_=' + Math.random(), { cache: 'no-store', signal: ctrl.signal });
     clearTimeout(to);
@@ -47,7 +49,9 @@
   async function sampleHeader() {
     let prev = await headDate();
     const coarse = { offset: prev.d + 500 - prev.mid, rtt: prev.rtt, accuracy: 500 + prev.rtt / 2 };
-    for (let i = 0; i < 45; i++) {
+    if (prev.rtt > 350 || slowNet()) return coarse; // yavaş bağlantıyı onlarca istekle yorma
+    const end = performance.now() + 2500;
+    for (let i = 0; i < 45 && performance.now() < end; i++) {
       await sleep(20);
       const cur = await headDate();
       if (cur.d > prev.d) {
@@ -63,9 +67,9 @@
   Sync.sync = async function () {
     if (syncing) return; syncing = true; Sync.syncing = true; Sync.emit();
     let best = null, src = '';
-    for (const s of sources) {
+    if (!slowNet()) for (const s of sources) {
       const samples = [];
-      for (let i = 0; i < 4; i++) { try { samples.push(await sampleOnce(s)); } catch (e) { if (!samples.length) break; } }
+      for (let i = 0; i < 3 && !(samples[0] && samples[0].rtt > 600); i++) { try { samples.push(await sampleOnce(s)); } catch (e) { if (!samples.length) break; } }
       if (samples.length) { samples.sort((a, b) => a.rtt - b.rtt); best = { ...samples[0], accuracy: samples[0].rtt / 2 }; src = s.name; break; }
     }
     if (!best || best.accuracy > 60) { try { const h = await sampleHeader(); if (!best || h.accuracy < best.accuracy) { best = h; src = 'Alp Tek sunucusu (NTP)'; } } catch (e) {} }
@@ -76,7 +80,9 @@
     } else { Sync.failed = true; Sync.ok = false; }
     Sync.emit();
   };
-  Sync.sync();
+  // Senkron, sayfa tamamen yüklendikten sonra başlar: yavaş ağda sayfayla yarışmaz
+  const first = () => setTimeout(() => Sync.sync(), 200);
+  if (document.readyState === 'complete') first(); else addEventListener('load', first);
   setInterval(() => Sync.sync(), 10 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Sync.lastSync && Date.now() - Sync.lastSync > 60000) Sync.sync(); });
 
@@ -129,7 +135,7 @@
     for (const u of ['d', 'h', 'm', 's']) {
       const b = el.querySelector(`[data-u="${u}"]`); if (!b) continue;
       const v = u === 'd' ? (p.d > 99 ? String(p.d) : pad(p.d)) : pad(p[u]);
-      if (b.textContent !== v) { b.textContent = v; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); }
+      if (b.textContent !== v) { b.textContent = v; if (!LITE()) { b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); } }
     }
     return p;
   }
@@ -163,6 +169,18 @@
   $('#menuBtn')?.addEventListener('click', () => document.body.classList.add('nav-open'));
   $('#scrim')?.addEventListener('click', () => document.body.classList.remove('nav-open'));
   $('#themeBtn').addEventListener('click', () => { prefs.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; root.dataset.theme = prefs.theme; savePrefs(); });
+  const liteBtn = $('#liteBtn');
+  const markLite = () => liteBtn && liteBtn.classList.toggle('on', LITE());
+  liteBtn && liteBtn.addEventListener('click', () => { prefs.lite = !LITE(); root.classList.toggle('lite', prefs.lite); savePrefs(); markLite(); toast(prefs.lite ? 'Hafif mod açık: efektler kapatıldı' : 'Hafif mod kapalı'); });
+  markLite();
+  // Cihaz kare hızını tutturamıyorsa hafif moda kendiliğinden geç
+  if (prefs.lite == null && !LITE()) addEventListener('load', () => setTimeout(() => {
+    let n = 0, slow = 0, last = 0;
+    requestAnimationFrame(function f(t) {
+      if (last && t - last < 400) { n++; if (t - last > 34) slow++; } last = t;
+      if (n < 60) requestAnimationFrame(f); else if (slow > 30 && !document.hidden) { prefs.autoLite = true; savePrefs(); root.classList.add('lite'); markLite(); }
+    });
+  }, 1500));
   const markAccent = () => $$('#accentPick button').forEach((b) => b.classList.toggle('on', b.dataset.accent === (prefs.accent || 'violet')));
   $$('#accentPick button').forEach((b) => b.addEventListener('click', () => { prefs.accent = b.dataset.accent; if (prefs.accent === 'violet') delete root.dataset.accent; else root.dataset.accent = prefs.accent; savePrefs(); markAccent(); }));
   markAccent();
@@ -221,10 +239,10 @@
   // Kenar çubuğu saati
   const sideClock = $('#sideClock');
   const hms = fmt({ hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
-  setInterval(() => { sideClock.textContent = hms.format(new Date(Sync.now())); }, 250);
+  setInterval(() => { sideClock.textContent = hms.format(new Date(Sync.now())); }, 500);
 
   // PWA
   if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
-  window.AT = { $, $$, store, pad, fmt, TZ, Sync, beep, alarmLoop, askNotify, notify, toast, copy, share, download, ics, split, renderCd, humanLeft, partsIn, tzOffsetMin, zonedToUtc, nf, ico, audio };
+  window.AT = { LITE, $, $$, store, pad, fmt, TZ, Sync, beep, alarmLoop, askNotify, notify, toast, copy, share, download, ics, split, renderCd, humanLeft, partsIn, tzOffsetMin, zonedToUtc, nf, ico, audio };
 })();

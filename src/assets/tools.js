@@ -62,7 +62,7 @@
     timeEl.addEventListener('dblclick', () => AT && document.querySelector('[data-fullscreen="#heroClock"]').click());
     let last = '', lastSec = -1;
     function frame() {
-      const n = Sync.now(), d = ist(n);
+      const n = Sync.now(), d = ist(n), lite = window.AT.LITE();
       const H = d.getUTCHours(), M = d.getUTCMinutes(), S = d.getUTCSeconds(), ms = d.getUTCMilliseconds();
       let h = H, suf = '';
       if (o.h12) { suf = H < 12 ? ' ÖÖ' : ' ÖS'; h = H % 12 || 12; }
@@ -71,14 +71,17 @@
       if (full !== last) { timeEl.innerHTML = txt + (o.ms ? `<small>.${pad(Math.floor(ms / 10))}</small>` : '') + (suf ? `<small>${suf}</small>` : ''); last = full; }
       if (S !== lastSec) { lastSec = S; dateEl.textContent = istDateText(n); document.title = `${pad(H)}:${pad(M)}:${pad(S)} · Canlı Saat | Alp Tek`; }
       if (o.analog) {
-        const sec = S + ms / 1000;
-        sh.style.transform = `rotate(${sec * 6}deg)`;
-        mh.style.transform = `rotate(${(M + sec / 60) * 6}deg)`;
-        hh.style.transform = `rotate(${((H % 12) + M / 60) * 30}deg)`;
+        const sec = lite ? S : S + ms / 1000;
+        sh.setAttribute('transform', `rotate(${sec * 6} 100 100)`);
+        mh.setAttribute('transform', `rotate(${(M + sec / 60) * 6} 100 100)`);
+        hh.setAttribute('transform', `rotate(${((H % 12) + M / 60) * 30} 100 100)`);
       }
-      requestAnimationFrame(frame);
+      // Hafif modda (ya da akıcı ibre gerekmiyorsa) yalnız saniye başında çiz: işlemci neredeyse hiç yorulmaz
+      if (o.ms && lite) setTimeout(frame, 90);
+      else if (o.ms || (o.analog && !lite && !document.hidden)) requestAnimationFrame(frame);
+      else setTimeout(frame, 1005 - ms);
     }
-    requestAnimationFrame(frame);
+    frame();
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     $('#stTz').textContent = `${cityName(tz)} (${utcText(-new Date().getTimezoneOffset())})`;
     Sync.on((s) => {
@@ -568,7 +571,7 @@
 
   /* ---------- Yılbaşı: gizli Noel sürprizi 🎄 ---------- */
   function yilbasiEgg() {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = window.AT.LITE() || matchMedia('(prefers-reduced-motion: reduce)').matches;
     let on = false, cv, raf, flakes = [], sleigh, lights, music = null;
     const card = $('.counter-card');
     function snow(intense) {
@@ -629,5 +632,5 @@
   }
 
   const map = { yilbasi: yilbasiEgg, home, dunya, cevirici, hafta, gerisayim, tatiller, kalan: () => dayCalc('kalan'), oldu: () => dayCalc('oldu'), fark, uyku, yas, unix, alarm, krono, zamanlayici, pomodoro, namaz };
-  try { if (map[page]) map[page](); counters(); } catch (e) { console.error(e); }
+  try { if (map[page]) map[page](); counters(); window.__toolsReady = true; } catch (e) { console.error(e); }
 })();
