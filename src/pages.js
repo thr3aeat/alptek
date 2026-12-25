@@ -9,6 +9,7 @@ const site = {
 };
 
 const groups = [
+  { id: 'ana', label: '' },
   { id: 'saat', label: 'Saat' },
   { id: 'sayac', label: 'Geri Sayım Sayaçları' },
   { id: 'hesap', label: 'Hesaplama Araçları' },
@@ -111,7 +112,21 @@ const counters = [
 
 const pages = [
   {
-    id: 'home', slug: '', group: 'saat', nav: 'Canlı Saat', icon: 'clock', short: 'Atomik senkron',
+    id: 'home', slug: '', group: 'ana', nav: 'Ana Sayfa', icon: 'home', short: '',
+    title: 'Alp Tek', desc: 'Alp Tek: canlı İstanbul saati, sekiz ücretsiz tarayıcı oyunu, sınav ve tatil sayaçları, alarm, kronometre ve zaman hesaplama araçları tek yerde.',
+    keywords: 'ana sayfa saat kaç oyun sayaç',
+    tool: `<div class="hm">
+  <a class="hm-clock" href="/canli-saat/"><span class="hm-city">İstanbul</span><span class="big-time" id="time">--:--:--</span><span class="hm-date" id="date">&nbsp;</span><span class="hm-go">Canlı saati aç</span></a>
+  <a class="hm-play" id="hmPlay" href="/oyunlar/blok-diyari/"><small>Yeni oyun</small><b>Blok Diyarı</b><span>Kaz, üret, inşa et. Gece gölgeler gelir.</span><em>Oyna</em></a>
+  <a class="hm-amb" href="/canli-saat/?ambiyans=1"><b>Ambiyanslı saat</b><span>Şömine, yağmur ve dört manzara, tam ekran</span></a>
+</div>
+<section class="hm-sec"><div class="hm-h"><h2>Oyunlar</h2><a href="/oyunlar/">Tümü</a></div><div id="homeGames" class="hm-games"></div></section>
+<section class="hm-sec"><div class="hm-h"><h2>Kaç gün kaldı?</h2></div><div class="hm-days">{{HOME_DAYS}}</div></section>
+<section class="home-grid">{{HOME_GRID}}</section>`,
+    article: `<h2>Alp Tek nedir?</h2><p>Alp Tek; doğru saati, oyunları ve günlük zaman araçlarını bir araya getiren ücretsiz bir sitedir. Üyelik gerekmez. Oyun kayıtların ve ayarların kendi cihazında saklanır. Akıllı tahtada, eski telefonda ve yavaş internette de çalışacak şekilde hazırlandı.</p>`,
+  },
+  {
+    id: 'saat', slug: 'canli-saat', group: 'saat', nav: 'Canlı Saat', icon: 'clock', short: 'Tam ekran ve ambiyans',
     title: 'Canlı Saat', desc: 'Alp Tek canlı saat: atomik sunucularla milisaniye hassasiyetinde senkronize İstanbul saati, saat farkı ölçümü, dünya saatleri, geri sayım sayaçları ve zaman araçları.',
     keywords: 'saat kaç türkiye istanbul atomik',
     tool: `<section class="card hero-clock" id="heroClock">
@@ -134,6 +149,7 @@ const pages = [
     <button class="seg" data-amb="rain" aria-pressed="false">🌧️ Yağmur</button>
     <button class="seg" data-amb="fire" aria-pressed="false">🔥 Şömine</button>
     <button class="seg" data-amb="snow" aria-pressed="false">❄️ Kar</button>
+    <button class="seg" id="ambView">🏙️ Manzara</button>
   </div>
 </section>
 <section class="stats">
@@ -141,8 +157,7 @@ const pages = [
   <div class="stat"><span>Ağ gecikmesi (RTT)</span><b id="stRtt">—</b></div>
   <div class="stat"><span>Cihaz saat farkı</span><b id="stOff">—</b></div>
   <div class="stat"><span>Yerel saat diliminiz</span><b id="stTz">—</b></div>
-</section>
-<section class="home-grid">{{HOME_GRID}}</section>`,
+</section>`,
     article: `<h1>Canlı saat ve atomik senkronizasyon</h1><p>Bilgisayar ve telefon saatleri, donanımdaki kristal salınımının sıcaklığa göre değişmesi ve işletim sisteminin seyrek senkronizasyonu yüzünden zamanla sapar. Bu sapma günde birkaç saniyeyi bulabilir. Online bilet satışları, borsa açılışları, sınav başvuruları ya da canlı yayın gibi saniyenin önemli olduğu anlarda bu fark can sıkıcı olabilir.</p><h2>Alp Tek saati nasıl doğru tutar?</h2><p>Sayfa açıldığında birden fazla zaman sunucusuna art arda istek gönderilir ve her yanıtın gidiş-dönüş süresi (RTT) ölçülür. En düşük gecikmeli örnek seçilir ve ağ gecikmesinin yarısı düzeltilerek cihazınızın saatiyle gerçek saat arasındaki fark hesaplanır. Gösterilen saat bu farka göre düzeltilir; "Senkronizasyon kesinliği" değeri olası en büyük hatayı belirtir. Senkronizasyon her 10 dakikada bir ve sekmeye geri döndüğünüzde tekrarlanır.</p><h2>Rakiplerinden farkı</h2><ul><li>Analog ve dijital görünüm, salise gösterimi ve 12/24 saat seçeneği</li><li>Çoklu örnekle ölçüm, kaynak ve gecikme bilgisinin açıkça gösterilmesi</li><li>Ekranı açık tutan tam ekran modu (Wake Lock)</li><li>Koyu/açık tema, beş vurgu rengi, favoriler ve Ctrl+K hızlı arama</li><li>Uygulama olarak yüklenebilir (PWA), internet kesildiğinde de araçlar çalışır</li></ul>`,
     faq: [['Türkiye\'de saat kaç dilimi kullanılıyor?', 'Türkiye 2016\'dan bu yana yaz-kış saati uygulamadan sürekli UTC+3 kullanır.'], ['Cihazımın saati neden farklı görünüyor?', 'Cihaz saatleri zamanla sapar. Alp Tek, atomik zaman sunucularıyla aradaki farkı ölçer ve size gerçek saati gösterir.']],
   },

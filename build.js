@@ -17,7 +17,7 @@ const read = (f) => fs.readFileSync(path.join(SRC, f), 'utf8');
 const walk = (d) => fs.readdirSync(d).sort().reduce((a, f) => { const p = path.join(d, f); return a.concat(fs.statSync(p).isDirectory() ? walk(p) : p); }, []);
 // Sürüm = içerik özeti: dosya değişmediyse ziyaretçinin önbelleği geçerli kalır
 const VERSION = walk(SRC).concat(__filename).reduce((h, f) => h.update(fs.readFileSync(f)), crypto.createHash('sha1')).digest('hex').slice(0, 10);
-const js = (code, target = 'es2015') => esbuild.transformSync(code, { loader: 'js', target, minify: true, charset: 'utf8' }).code.trim();
+const js = (code, target = 'es2015') => esbuild.transformSync(code, { loader: 'js', format: 'iife', target, minify: true, charset: 'utf8' }).code.trim();
 const inlineSafe = (s) => s.replace(/<\/(script|style)/gi, '<\\/$1');
 const CSS = esbuild.transformSync(read('assets/style.css') + read('assets/game.css'), { loader: 'css', target: ['chrome49', 'safari10'], minify: true, charset: 'utf8' }).code.trim();
 const HEAD_JS = inlineSafe(js(read('head.js'), 'es5')), BOOT_JS = inlineSafe(js(read('boot.js'), 'es5'));
@@ -33,7 +33,7 @@ function nav(active) {
   return groups.map((g) => {
     const items = pages.filter((p) => p.group === g.id).map((p) =>
       `<a class="nav-item${p.id === active ? ' active' : ''}" href="${href(p)}" data-id="${p.id}">${ico(p.icon)}<span>${p.nav}</span>${p.badge ? `<em class="badge">${p.badge}</em>` : ''}</a>`).join('');
-    return `<div class="nav-group"><div class="nav-label">${g.label}</div>${items}</div>`;
+    return `<div class="nav-group">${g.label ? `<div class="nav-label">${g.label}</div>` : ''}${items}</div>`;
   }).join('');
 }
 
@@ -45,7 +45,7 @@ const navData = JSON.stringify(pages.filter((x) => !x.hidden).map((x) => ({ id: 
 
 function layout(p) {
   const url = SITE_URL + href(p);
-  const title = p.id === 'home' ? `${site.name} · Canlı Saat ve Zaman Araçları` : `${p.title} | ${site.name}`;
+  const title = p.id === 'home' ? `${site.name} · Canlı Saat, Oyunlar ve Zaman Araçları` : `${p.title} | ${site.name}`;
   const faq = p.faq ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) })}</script>` : '';
   const faqHtml = p.faq ? `<h2>Sıkça Sorulan Sorular</h2><div class="faq">${p.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>` : '';
   return `<!DOCTYPE html>
@@ -111,7 +111,7 @@ ${faq}
 <div class="toast" id="toast"></div>
 <script defer src="/assets/app.js?v=${VERSION}"></script>
 ${p.game ? `<script defer src="/assets/games/core.js?v=${VERSION}"></script>
-<script defer src="/assets/games/${p.game}.js?v=${VERSION}"></script>` : `<script defer src="/assets/tools.js?v=${VERSION}"></script>`}
+<script defer src="/assets/games/${p.game}.js?v=${VERSION}"></script>` : `<script defer src="/assets/tools.js?v=${VERSION}"></script>${p.id === 'home' ? `<script defer src="/assets/games/hub.js?v=${VERSION}"></script>` : ''}`}
 </body>
 </html>`;
 }
@@ -125,10 +125,11 @@ function related(p) {
 const card = (x) => `<a class="tool-card" href="${href(x)}"><span class="tc-ico">${ico(x.icon)}</span><span class="tc-t">${x.nav}</span><span class="tc-d">${x.short || ''}</span></a>`;
 
 // Ana sayfadaki araç ızgarası
-const homeGrid = groups.map((g) => `<div class="grid-group"><h3>${g.label}</h3><div class="tool-grid">${pages.filter(p => p.group === g.id && p.id !== 'home').map(card).join('')}</div></div>`).join('');
+const homeDays = pages.filter((p) => /data-target="/.test(p.tool || '') && p.group === 'sayac').map((p) => { const m = p.tool.match(/data-target="([^"]+)"/); return `<a href="${href(p)}" data-days="${m[1]}"><b>–</b><span>${p.nav.replace(' Sayacı', '')}</span></a>`; }).join('');
+const homeGrid = groups.filter((g) => g.id !== 'ana' && g.id !== 'oyun').map((g) => `<div class="grid-group"><h3>${g.label}</h3><div class="tool-grid">${pages.filter(p => p.group === g.id && p.id !== 'home').map(card).join('')}</div></div>`).join('');
 
 for (const p of pages) {
-  if (p.tool) p.tool = p.tool.replace('{{HOME_GRID}}', homeGrid);
+  if (p.tool) p.tool = p.tool.replace('{{HOME_GRID}}', homeGrid).replace('{{HOME_DAYS}}', homeDays);
   const dir = p.slug ? path.join(DIST, p.slug) : DIST;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), layout(p));

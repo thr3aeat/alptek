@@ -14,9 +14,15 @@
   const UPG = { drill: ['Matkap', '🔩', 'Daha hızlı kazar, daha sert katmanı deler'], bat: ['Batarya', '🔋', 'Daha uzun süre aşağıda kalır'], cargo: ['Kargo', '📦', 'Daha çok cevher taşır'], hull: ['Zırh', '🛡️', 'Can ve hasar direnci'], eng: ['Motor', '⚡', 'Tünelde daha hızlı gider'], light: ['Fener', '🔦', 'Daha geniş alanı görür'], radar: ['Radar', '📡', 'Karanlıktaki cevheri gösterir'] };
   const UBASE = { drill: 60, bat: 50, cargo: 45, hull: 55, eng: 80, light: 70, radar: 150 };
   const ITEM = { dyn: ['Dinamit', '🧨', 'Çevresini patlatır', 40], cell: ['Yedek Pil', '🔋', '%50 şarj', 60], kit: ['Tamir Kiti', '🔧', '%60 can', 50], tp: ['Işınlayıcı', '✨', 'Üsse döndürür', 150], lift: ['Asansör', '🛗', 'Bu derinliğe durak kurar', 400] };
-  const s = G.load({ g: 1, p: 0, pmax: 0, cash: 0, up: { drill: 0, bat: 0, cargo: 0, hull: 0, eng: 0, light: 0, radar: 0 }, it: { dyn: 3, cell: 1, kit: 1, tp: 1, lift: 0 }, dug: {}, lifts: {}, relics: [], cores: 0, best: 0, x: BX, y: -1, fuel: 0, hp: 0, bag: [], jobs: [], earn: 0, seen: 0, lost: 0 });
+  const s = G.load({ g: 1, p: 0, pmax: 0, cash: 0, up: { drill: 0, bat: 0, cargo: 0, hull: 0, eng: 0, light: 0, radar: 0 }, it: { dyn: 3, cell: 1, kit: 1, tp: 1, lift: 0 }, dug: {}, lifts: {}, relics: [], cores: 0, best: 0, x: BX, y: -1, fuel: 0, hp: 0, bag: [], jobs: [], earn: 0, seen: 0, lost: 0, dr: 0, dl: Date.now(), skin: 0, own: [0], day: '', dq: null, blocks: 0, kills: 0 });
   const mult = () => Math.pow(6, s.p) * Math.pow(40, s.g - 1), depth = () => PL[s.p][4] + (s.g - 1) * 40;
   const maxFuel = () => 70 + s.up.bat * 38, maxHp = () => 60 + s.up.hull * 30, maxBag = () => 10 + s.up.cargo * 5, light = () => 2.6 + s.up.light * .45, radar = () => (s.up.radar ? 3 + s.up.radar * .8 : 0);
+  // Dron filosu: indiğin derinliğe göre sen yokken de kazanır (en çok 10 saat birikir)
+  const SK = [['Fabrika Sarısı', '#ffb703', 0], ['Kar Beyazı', '#e8eef5', 5e3], ['Yosun', '#5faa4e', 5e4], ['Kiraz', '#d8334a', 5e5], ['Gece', '#4a5bd4', 5e6], ['Lila', '#b07ae8', 1e8], ['Turkuaz Alev', '#19c9c0', 1e10]];
+  const dcost = () => Math.floor(400 * Math.pow(2.6, s.dr)), drate = () => s.dr * (.35 + Math.min(1, s.best / 200) * 1.4) * mult() * relB(), dsum = () => Math.floor(drate() * Math.min(36e3, Math.max(0, Date.now() - s.dl) / 1000));
+  const DQ = [['blocks', 'Bugün {} blok kaz', 250], ['kills', 'Bugün {} mağara canlısı yen', 8], ['earn', 'Bugün {} ₡ kazan', 0]], today = () => new Date(Date.now() + 108e5).toISOString().slice(0, 10);
+  function daily() { if (s.day !== today()) { s.day = today(); const i = Math.floor(G.hash(+s.day.replace(/-/g, ''), 5, 1) * 3); s.dq = { i, g: DQ[i][2] || Math.floor(900 * mult() * (1 + s.best / 60)), b: s[DQ[i][0]] || 0, ok: 0 }; } return s.dq; }
+  const dqP = () => { const q = daily(); return Math.min(q.g, Math.floor((s[DQ[q.i][0]] || 0) - q.b)); };
   const relB = () => 1 + s.relics.length * .05, ucost = (k) => Math.floor(UBASE[k] * Math.pow(2.25, s.up[k])), icost = (k) => Math.floor(ITEM[k][3] * Math.pow(3.2, s.p) * Math.pow(8, s.g - 1));
   const oreVal = (k) => ORE[k][2] * mult() * relB();
   if (!s.fuel) { s.fuel = maxFuel(); s.hp = maxHp(); }
@@ -61,6 +67,7 @@
     s.cash += sum; s.earn += sum; s.fuel = maxFuel(); s.hp = maxHp(); if (sum) { G.sfx('coin'); say('+' + n(sum) + ' ₡', '#ffd23f'); } G.save(); tools(); if (show && sum) shop('up');
   }
   function gain(c, x, y) {
+    s.blocks++;
     if (c >= 3 && c < 20) { const k = c - 3; if (s.bag.length >= maxBag()) { say('Kargo dolu', '#ffb84d'); return; } s.bag.push(k); say(ORE[k][0], ORE[k][1] === '#2b2b30' ? '#ddd' : ORE[k][1], x, y); G.sfx('coin'); if (s.bag.length === maxBag()) G.toast('Kargo doldu, üsse dönme zamanı'); }
     if (c === 21) { boom(x, y, 1.6, 0); hurt(10 + y / depth() * 26 * (1 + s.p * .5), 'Gaz cebi patladı.'); }
     if (c === 22) { const r = Math.random(), ks = Object.keys(ITEM); if (r < .5) { const v = ORE[Math.floor(y / depth() * 7)][2] * mult() * 7; s.cash += v; s.earn += v; say('+' + n(v) + ' ₡', '#ffd23f', x, y); } else { const k = ks[Math.floor(Math.random() * 4)]; s.it[k]++; say('+1 ' + ITEM[k][0], '#8ff', x, y); } G.sfx('up'); tools(); }
@@ -102,7 +109,7 @@
     // Canlılar yalnız mağara boşluklarında doğar
     if ((spawn -= dt) < 0) { spawn = 2.2; if (R.ty > 18 && mobs.length < 5) { const x = Math.floor(Math.random() * W), y = R.ty + Math.floor(Math.random() * 13) - 6; if (y > 8 && cell(x, y) === 0 && Math.hypot(x - R.x, y - R.y) > 4) { const h = (16 + y / depth() * 70) * Math.pow(2.1, s.p) * Math.pow(5, s.g - 1); mobs.push({ x, y, tx: x, ty: y, hp: h, m: h, cd: 0, w: 0 }); } } }
     for (let i = mobs.length - 1; i >= 0; i--) {
-      const m = mobs[i]; if (m.hp <= 0) { const v = m.m * 1.5 * Math.pow(2.5, s.p); s.cash += v; s.earn += v; say('+' + n(v) + ' ₡', '#ffd23f', m.x, m.y); G.sfx('ok'); mobs.splice(i, 1); continue; } if (Math.abs(m.y - R.y) > 14) { mobs.splice(i, 1); continue; }
+      const m = mobs[i]; if (m.hp <= 0) { const v = m.m * 1.5 * Math.pow(2.5, s.p); s.cash += v; s.earn += v; say('+' + n(v) + ' ₡', '#ffd23f', m.x, m.y); G.sfx('ok'); mobs.splice(i, 1); s.kills++; continue; } if (Math.abs(m.y - R.y) > 14) { mobs.splice(i, 1); continue; }
       const dx = m.tx - m.x, dy = m.ty - m.y, v = 2.1 * dt; if (Math.abs(dx) + Math.abs(dy) > .02) { m.x += G.clamp(dx, -v, v); m.y += G.clamp(dy, -v, v); } else if ((m.w -= dt) < 0) { m.w = .25; const d = Math.hypot(R.x - m.x, R.y - m.y), o = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter((q) => m.ty + q[1] >= 0 && cell(m.tx + q[0], m.ty + q[1]) === 0); if (o.length) { if (d < 8 && Math.random() < .8) o.sort((a, b) => Math.hypot(m.tx + a[0] - R.x, m.ty + a[1] - R.y) - Math.hypot(m.tx + b[0] - R.x, m.ty + b[1] - R.y)); else o.sort(() => Math.random() - .5); if (d > 1.05) { m.tx += o[0][0]; m.ty += o[0][1]; } } }
       if ((m.cd -= dt) < 0 && Math.hypot(R.x - m.x, R.y - m.y) < 1.15) { m.cd = 1.1; hurt(7 + R.y / depth() * 20 * (1 + s.p * .5), 'Mağara canlısı robotu devirdi.'); }
     }
@@ -124,7 +131,7 @@
     SP.chest = on((c) => { c.fillStyle = '#8a5524'; G.rr(c, 6, 11, 28, 20, 4); c.fill(); c.fillStyle = '#ffd23f'; c.fillRect(6, 19, 28, 3); c.fillRect(17, 16, 6, 9); });
     SP.relic = on((c) => { c.fillStyle = 'rgba(255,240,170,.35)'; c.beginPath(); c.arc(20, 20, 17, 0, 7); c.fill(); c.fillStyle = '#e8c56a'; c.beginPath(); c.moveTo(14, 8); c.lineTo(26, 8); c.lineTo(24, 13); c.quadraticCurveTo(33, 22, 25, 32); c.lineTo(15, 32); c.quadraticCurveTo(7, 22, 16, 13); c.fill(); });
     SP.core = on((c) => { c.fillStyle = '#fff3c4'; c.fillRect(0, 0, T, T); c.fillStyle = p[1][0]; c.beginPath(); c.arc(20, 20, 15, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(16, 16, 6, 0, 7); c.fill(); });
-    SP.bot = on((c) => { c.fillStyle = '#20222b'; G.rr(c, 4, 26, 28, 10, 5); c.fill(); c.fillStyle = '#7d8597'; [10, 18, 26].forEach((x) => { c.beginPath(); c.arc(x, 31, 3, 0, 7); c.fill(); }); c.fillStyle = '#ffb703'; G.rr(c, 6, 8, 24, 20, 6); c.fill(); c.fillStyle = '#14304a'; G.rr(c, 15, 12, 13, 9, 3); c.fill(); c.fillStyle = '#8fe3ff'; c.fillRect(23, 14, 3, 3); });
+    SP.bot = on((c) => { c.fillStyle = '#20222b'; G.rr(c, 4, 26, 28, 10, 5); c.fill(); c.fillStyle = '#7d8597'; [10, 18, 26].forEach((x) => { c.beginPath(); c.arc(x, 31, 3, 0, 7); c.fill(); }); c.fillStyle = SK[s.skin][1]; G.rr(c, 6, 8, 24, 20, 6); c.fill(); c.fillStyle = '#14304a'; G.rr(c, 15, 12, 13, 9, 3); c.fill(); c.fillStyle = '#8fe3ff'; c.fillRect(23, 14, 3, 3); });
     SP.mob = on((c) => { c.fillStyle = '#1b1020'; c.beginPath(); c.arc(20, 22, 13, 0, 7); c.fill(); c.strokeStyle = '#1b1020'; c.lineWidth = 3; c.beginPath(); [8, 15, 25, 32].forEach((x) => { c.moveTo(x, 28); c.lineTo(x - 2, 38); }); c.stroke(); c.fillStyle = '#ff4d5e'; c.beginPath(); c.arc(15, 20, 3, 0, 7); c.arc(25, 20, 3, 0, 7); c.fill(); });
   }
   sprites();
@@ -164,11 +171,14 @@
     if (R.y >= 0) return G.toast('Dükkân yalnız üste açık'); const m = G.modal('Üs', '', [{ t: 'Kazıya dön', p: 1 }], { cls: 'g-wide', onClose: tools }); let t = tab || 'up';
     const it = (a, i, b, c, e, dis, on) => `<button class="g-item${on ? ' on' : ''}" data-a="${a}"${dis ? ' disabled' : ''}><i>${i}</i><span><b>${b}</b><small>${c}</small></span><em>${e}</em></button>`;
     const r = () => {
-      let h = `<div class="g-tabs">${[['up', 'Geliştir'], ['it', 'Eşya'], ['job', 'Sözleşme'], ['lift', 'Asansör'], ['mus', 'Müze'], ['pl', 'Gezegen']].map(([k, x]) => `<button data-t="${k}" class="${k === t ? 'on' : ''}">${x}</button>`).join('')}</div><p class="g-note">Kasa: <b>${n(s.cash)} ₡</b></p><div class="g-grid">`;
+      let h = `<div class="g-tabs">${[['up', 'Geliştir'], ['it', 'Eşya'], ['job', 'Sözleşme'], ['lift', 'Asansör'], ['dr', 'Dron'], ['gun', 'Günlük'], ['sk', 'Boya'], ['mus', 'Müze'], ['pl', 'Gezegen']].map(([k, x]) => `<button data-t="${k}" class="${k === t ? 'on' : ''}">${x}</button>`).join('')}</div><p class="g-note">Kasa: <b>${n(s.cash)} ₡</b></p><div class="g-grid">`;
       if (t === 'up') h += Object.keys(UPG).map((k) => it('u:' + k, UPG[k][1], `${UPG[k][0]} · ${s.up[k]}`, UPG[k][2], n(ucost(k)), s.cash < ucost(k))).join('');
       if (t === 'it') h += Object.keys(ITEM).map((k) => it('i:' + k, ITEM[k][1], `${ITEM[k][0]} · ${s.it[k]}`, ITEM[k][2], n(icost(k)), s.cash < icost(k))).join('');
       if (t === 'job') h += s.jobs.map((j, i) => it('j:' + i, '📋', `${j.q} ${ORE[j.k][0]} getir`, `${j.h}/${j.q} · dokununca değişir`, n(j.w))).join('');
       if (t === 'lift') h += (lifts().length ? lifts().map((y) => it('l:' + y, '🛗', `${y} m durağı`, 'Buraya in', '↓')).join('') : '<p class="g-note">Henüz durak yok. Eşya bölümünden asansör alıp yer altında kur.</p>');
+      if (t === 'dr') h += it('d:buy', '🛸', `Kazı Dronu · ${s.dr}`, `Hepsi birlikte dakikada ${n(drate() * 60)} ₡. Daha derine indikçe artar.`, n(dcost()), s.cash < dcost()) + it('d:get', '📥', 'Birikeni topla', 'Oyun kapalıyken de çalışır, en çok 10 saat birikir', n(dsum()), dsum() < 1);
+      if (t === 'gun') { const q = daily(); h += it('g:0', '📅', DQ[q.i][1].replace('{}', n(q.g)), `${n(dqP())} / ${n(q.g)} · ödül: 1 asansör, 3 dinamit, 2 ışınlayıcı`, q.ok ? 'Alındı' : dqP() >= q.g ? 'Al' : '', q.ok || dqP() < q.g); }
+      if (t === 'sk') h += SK.map((k, i) => { const o = s.own.indexOf(i) >= 0; return `<button class="g-item${s.skin === i ? ' on' : ''}" data-a="s:${i}"${!o && s.cash < k[2] ? ' disabled' : ''}><i style="width:28px;height:28px;margin-right:10px;border-radius:7px;background:${k[1]}"></i><span><b>${k[0]}</b><small>Robot boyası</small></span><em>${o ? (s.skin === i ? 'Takılı' : 'Sür') : n(k[2])}</em></button>`; }).join('');
       if (t === 'mus') { h += `</div><p class="g-note">${s.relics.length} eser, cevher değeri +%${s.relics.length * 5}. Çıkarılan çekirdek: ${s.cores}. Toplam kazanç: ${n(s.earn)} ₡</p><div class="g-grid">`; for (let i = 0; i < 8; i++) { const ok = s.relics.indexOf(key() + '_' + i) >= 0; h += `<div class="g-item"${ok ? '' : ' style="opacity:.5"'}><i>${ok ? '🏺' : '❔'}</i><span><b>${ok ? RELIC[i] : 'Bulunmadı'}</b><small>${PL[s.p][0]} · yaklaşık ${Math.floor(depth() * (i + .6) / 8.4)} m</small></span></div>`; } }
       if (t === 'pl') h += PL.map((p, i) => it('p:' + i, i > s.pmax ? '🔒' : '🪐', p[0], i > s.pmax ? 'Önceki çekirdeği çıkar' : `Dip ${p[4] + (s.g - 1) * 40} m · değer ×${n(Math.pow(6, i))}`, i === s.p ? 'Buradasın' : '', i > s.pmax, i === s.p)).join('');
       m.box.innerHTML = h + '</div>';
@@ -176,6 +186,8 @@
     r(); m.box.addEventListener('click', (e) => {
       const q = e.target.closest('[data-t]'); if (q) { t = q.dataset.t; return r(); } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [a, k] = b.dataset.a.split(':');
       if (a === 'u' && s.cash >= ucost(k)) { s.cash -= ucost(k); s.up[k]++; s.fuel = maxFuel(); s.hp = maxHp(); G.sfx('up'); } if (a === 'i' && s.cash >= icost(k)) { s.cash -= icost(k); s.it[k]++; G.sfx('ok'); } if (a === 'j') s.jobs[k] = newJob();
+      if (a === 'd' && k === 'get') { const v = dsum(); s.cash += v; s.earn += v; s.dl = Date.now(); G.sfx('coin'); } if (a === 'd' && k === 'buy' && s.cash >= dcost()) { const v = dsum(); s.cash += v - dcost(); s.dl = Date.now(); s.dr++; G.sfx('up'); }
+      if (a === 'g' && !s.dq.ok && dqP() >= s.dq.g) { s.dq.ok = 1; s.it.lift++; s.it.dyn += 3; s.it.tp += 2; G.sfx('win'); } if (a === 's') { if (s.own.indexOf(+k) < 0) { s.cash -= SK[k][2]; s.own.push(+k); } s.skin = +k; sprites(); G.sfx('ok'); }
       if (a === 'l') { R.x = R.tx = lx(+k); R.y = R.ty = +k; dig(R.tx, R.ty); base = false; m.close(); return; } if (a === 'p' && +k !== s.p) { s.p = +k; prep(); s.jobs = [newJob(), newJob(), newJob()]; sprites(); home(); m.close(); return; } r(); G.save();
     });
   }
@@ -184,6 +196,7 @@
   $('#tools').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; b.blur(); if (b.dataset.s) shop('up'); else use(b.dataset.i); });
   G.onkey = (k) => { const ks = Object.keys(ITEM); if (ks[+k - 1]) use(ks[+k - 1]); if ((k === 'e' || k === 'enter') && R.y < 0) shop('up'); };
   G.pointer(st, { down: (p) => (held = p), move: (p) => { if (held) held = p; }, up: () => (held = null) });
+  daily(); if (dsum() > 50) setTimeout(() => G.toast(`Dronların ${n(dsum())} ₡ biriktirdi. Üs > Dron'dan topla.`), 1500);
   tools(); if (R.y >= 0 && cell(R.x, R.y) !== 0) dig(R.x, R.y); base = R.y < 0; G.autosave(() => s); G.loop(update, draw);
   if (!s.seen) { s.seen = 1; $('#gHelp').click(); }
   G._t = { s, R, cell, update, use, shop, home, gain, get mobs() { return mobs; }, depth };

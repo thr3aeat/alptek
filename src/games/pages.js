@@ -8,10 +8,18 @@ const common = [
 ];
 const g = (o) => ({ group: 'oyun', tool: shell(o.game), faq: common, ...o });
 module.exports = [
-  g({ id: 'oyunlar', slug: 'oyunlar', game: 'hub', nav: 'Tüm Oyunlar', icon: 'game', short: '6 özel oyun', title: 'Alp Tek Oyunları', badge: 'YENİ',
-    desc: 'Alp Tek\'e özel ücretsiz tarayıcı oyunları: Zaman Atölyesi, Derin Maden, Kadran Savunması, Işık Devresi, Noel Baba Mesaide ve Uçan Terlik. İlerleme kaydedilir, eski cihazlarda da çalışır.',
-    lead: 'Yalnızca burada bulabileceğiniz, ilerlemesi kaydedilen altı oyun. İndirme yok, eski cihazlarda da çalışır.', keywords: 'oyun oyna game eğlence',
+  g({ id: 'oyunlar', slug: 'oyunlar', game: 'hub', nav: 'Tüm Oyunlar', icon: 'game', short: '8 özel oyun', title: 'Alp Tek Oyunları', badge: 'YENİ',
+    desc: 'Alp Tek\'e özel ücretsiz tarayıcı oyunları: Blok Diyarı, Parkur Kulesi, Zaman Atölyesi, Derin Maden, Kadran Savunması, Işık Devresi, Noel Baba Mesaide ve Uçan Terlik. İlerleme kaydedilir, eski cihazlarda da çalışır.',
+    lead: 'Yalnızca burada bulabileceğiniz, ilerlemesi kaydedilen sekiz oyun. İndirme yok, eski cihazlarda da çalışır.', keywords: 'oyun oyna game eğlence',
     article: '<h2>Kaldığınız yerden devam edin</h2><p>Her oyunun kendi teması, kalıcı yükseltmeleri ve bitirdikten sonra da süren bir ilerleme sistemi vardır. Kaydınız cihazınızda otomatik tutulur.</p>' }),
+  g({ id: 'blok', slug: 'oyunlar/blok-diyari', game: 'blok', nav: 'Blok Diyarı', icon: 'cube', badge: 'YENİ', short: 'Kaz ve inşa et', title: 'Blok Diyarı',
+    desc: 'Blok Diyarı: blokları kır, alet üret, evini inşa et, geceleri gölgelere karşı savun. Eski cihazlarda da akıcı çalışan ücretsiz blok ve hayatta kalma oyunu.',
+    lead: 'Kaz, üret, inşa et. Hava kararınca gölgeler gelir.', keywords: 'oyun blok inşa kazma hayatta kalma yaratıcı',
+    article: '<h2>Nasıl oynanır?</h2><p>Bloğa basılı tutunca kırarsın, boş yere dokununca seçili bloğu koyarsın. Ağaçtan tahta, tahtadan kazma üretip daha derine in. Yaratıcı modda bütün bloklar sınırsızdır.</p><h2>Büyük hedef</h2><p>24 görev seni Taş Dev\'e hazırlar. Üç ayrı diyarın olabilir ve her biri kaydedilir.</p>' }),
+  g({ id: 'parkur', slug: 'oyunlar/parkur-kulesi', game: 'parkur', nav: 'Parkur Kulesi', icon: 'flag', badge: 'YENİ', short: 'Zıpla ve tırman', title: 'Parkur Kulesi',
+    desc: 'Parkur Kulesi: sekiz temalı engelli parkur, kayıt noktaları, kıyafetler ve sonsuz Lav Yükseliyor modu. Ücretsiz zıplama oyunu.',
+    lead: 'Zıpla, düşme, yükselen lavdan kaç.', keywords: 'oyun parkur obby zıplama lav',
+    article: '<h2>Nasıl oynanır?</h2><p>Platformlardan zıplayarak bitişe ulaş. Bayraklar kayıt noktasıdır. Jetonlarla çift zıplama, kalkan ve kıyafet alabilirsin.</p>' }),
   g({ id: 'atolye', slug: 'oyunlar/zaman-atolyesi', game: 'atolye', nav: 'Zaman Atölyesi', icon: 'gear', short: 'Üretim ve strateji', title: 'Zaman Atölyesi',
     desc: 'Zaman Atölyesi: saat kurarak an üretin, atölyenizi yedi çağ boyunca büyütün, Kronon kazanıp yeniden başlayın. Siz yokken de üretir. Ücretsiz tarayıcı oyunu.',
     lead: 'Saati kur, an üret, yedi çağ boyunca büyü. Siz yokken de çalışır.', keywords: 'oyun idle tıklama clicker üretim',

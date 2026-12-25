@@ -601,6 +601,16 @@
     const flake = document.createElement('button'); flake.className = 'egg-flake'; flake.title = '?'; flake.setAttribute('aria-label', 'Sürpriz'); flake.textContent = '❄'; flake.addEventListener('click', toggle); card.appendChild(flake);
   }
 
-  const map = { yilbasi: yilbasiEgg, home, dunya, cevirici, hafta, gerisayim, tatiller, kalan: () => dayCalc('kalan'), oldu: () => dayCalc('oldu'), fark, uyku, yas, unix, alarm, krono, zamanlayici, pomodoro, namaz };
+  /* ---------- Ana sayfa ---------- */
+  function portal() {
+    const T = $('#time'), D = $('#date');
+    const tick = () => { const n = Sync.now(), d = ist(n); T.textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; D.textContent = istDateText(n); setTimeout(tick, 1005 - d.getUTCMilliseconds()); }; tick();
+    const days = () => $$('[data-days]').forEach((a) => { let t = Date.parse(a.dataset.days); if (/yilbasi/.test(a.getAttribute('href'))) t = Date.UTC(ist().getUTCFullYear() + 1, 0, 1) - 108e5; const k = Math.ceil((t - Sync.now()) / DAY); a.querySelector('b').textContent = k > 0 ? k : '🎉'; }); days(); setInterval(days, 6e4);
+    // En son oynanan oyun varsa "devam et" olarak göster
+    const G = { blok: ['blok-diyari', 'Blok Diyarı'], parkur: ['parkur-kulesi', 'Parkur Kulesi'], maden: ['derin-maden', 'Derin Maden'], atolye: ['zaman-atolyesi', 'Zaman Atölyesi'], kule: ['kadran-savunmasi', 'Kadran Savunması'], devre: ['isik-devresi', 'Işık Devresi'], noel: ['noel-baba', 'Noel Baba Mesaide'], terlik: ['ucan-terlik', 'Uçan Terlik'] }, l = G[store.get('lastGame', '')], p = $('#hmPlay');
+    if (l) { p.href = `/oyunlar/${l[0]}/`; p.innerHTML = `<small>Kaldığın yerden</small><b>${l[1]}</b><span>Kaydın bu cihazda duruyor.</span><em>Devam et</em>`; }
+  }
+
+  const map = { yilbasi: yilbasiEgg, home: portal, saat: home, dunya, cevirici, hafta, gerisayim, tatiller, kalan: () => dayCalc('kalan'), oldu: () => dayCalc('oldu'), fark, uyku, yas, unix, alarm, krono, zamanlayici, pomodoro, namaz };
   try { if (map[page]) map[page](); counters(); window.__toolsReady = true; } catch (e) { console.error(e); }
 })();

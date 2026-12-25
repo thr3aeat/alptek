@@ -63,3 +63,8 @@ button.g-item:disabled{cursor:not-allowed}button.g-item:disabled>*{opacity:.5}
 .at-boost{min-height:22px;color:var(--g2);font-weight:600;font-size:.84rem}
 .at-era{width:100%;margin-top:8px}
 @media (max-width:760px){.at-grid{grid-template-columns:1fr}.at-clock{max-width:170px}.game{padding:10px;margin:0 -6px}.g-stat b{font-size:.94rem}}
+
+.bl-wrap{position:relative}.pad{position:absolute;bottom:10px;display:none;z-index:4}.pad-l{left:8px}.pad-r{right:8px}
+.pad button{width:62px;height:62px;margin:0 4px;border-radius:50%;background:rgba(0,0,0,.38);border:2px solid rgba(255,255,255,.4);color:#fff;font-size:1.25rem;touch-action:none}
+@media (pointer:coarse){.pad{display:block}}.board .pad{display:block}.board .pad button{width:84px;height:84px}
+.bl-i{display:block;width:26px;height:26px;margin:0 auto 2px;image-rendering:pixelated}

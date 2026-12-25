@@ -1,6 +1,6 @@
 // Alp Tek service worker — çevrimdışı ve yavaş ağda hızlı açılış
 const CACHE = 'alptek-__VERSION__';
-const CORE = ['/', '/assets/app.js?v=__VERSION__', '/assets/tools.js?v=__VERSION__', '/assets/icon.svg'];
+const CORE = ['/', '/assets/app.js?v=__VERSION__', '/assets/tools.js?v=__VERSION__', '/assets/icon.svg', '/canli-saat/'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 const save = (req, r) => { if (r && r.ok && r.type === 'basic') { const c = r.clone(); caches.open(CACHE).then((x) => x.put(req, c)).catch(() => {}); } return r; };

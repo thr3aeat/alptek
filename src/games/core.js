@@ -24,6 +24,7 @@
   /* ---------- Kayıt ---------- */
   const merge = (d, s) => { const o = Array.isArray(d) ? d.slice() : { ...d }; for (const k in s) o[k] = s[k] && d && typeof d[k] === 'object' && d[k] && !Array.isArray(d[k]) && typeof s[k] === 'object' ? merge(d[k], s[k]) : s[k]; return o; };
   G.load = (def) => { const s = store.get('game:' + id, null); return s && typeof s === 'object' ? merge(def, s) : def; };
+  store.set('lastGame', id);
   let locked = false, getter = null;
   G.save = () => { if (!locked && getter) store.set('game:' + id, getter()); };
   G.autosave = (fn, sec = 10) => { getter = fn; setInterval(G.save, sec * 1000); addEventListener('pagehide', G.save); document.addEventListener('visibilitychange', () => { if (document.hidden) G.save(); }); };
