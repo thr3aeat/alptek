@@ -63,11 +63,11 @@
   function home() { R.x = R.tx = BX; R.y = R.ty = -1; R.mv = 0; R.dig = null; mobs = []; arrive(true); }
   function arrive(show) {
     base = true; let sum = 0; const c = {}; s.bag.forEach((k) => { sum += oreVal(k); c[k] = (c[k] || 0) + 1; s.jobs.forEach((j) => { if (j.k === k && j.h < j.q) j.h++; }); }); s.bag = [];
-    s.jobs = s.jobs.map((j) => { if (j.h >= j.q) { s.cash += j.w; s.earn += j.w; G.toast(`Sözleşme tamam: +${n(j.w)} ₡`); return newJob(); } return j; });
+    s.jobs = s.jobs.map((j) => { if (j.h >= j.q) { s.cash += j.w; s.earn += j.w; G.xp(6); G.toast(`Sözleşme tamam: +${n(j.w)} ₡`); return newJob(); } return j; });
     s.cash += sum; s.earn += sum; s.fuel = maxFuel(); s.hp = maxHp(); if (sum) { G.sfx('coin'); say('+' + n(sum) + ' ₡', '#ffd23f'); } G.save(); tools(); if (show && sum) shop('up');
   }
   function gain(c, x, y) {
-    s.blocks++;
+    s.blocks++; if (s.blocks % 15 === 0) G.xp(1);
     if (c >= 3 && c < 20) { const k = c - 3; if (s.bag.length >= maxBag()) { say('Kargo dolu', '#ffb84d'); return; } s.bag.push(k); say(ORE[k][0], ORE[k][1] === '#2b2b30' ? '#ddd' : ORE[k][1], x, y); G.sfx('coin'); if (s.bag.length === maxBag()) G.toast('Kargo doldu, üsse dönme zamanı'); }
     if (c === 21) { boom(x, y, 1.6, 0); hurt(10 + y / depth() * 26 * (1 + s.p * .5), 'Gaz cebi patladı.'); }
     if (c === 22) { const r = Math.random(), ks = Object.keys(ITEM); if (r < .5) { const v = ORE[Math.floor(y / depth() * 7)][2] * mult() * 7; s.cash += v; s.earn += v; say('+' + n(v) + ' ₡', '#ffd23f', x, y); } else { const k = ks[Math.floor(Math.random() * 4)]; s.it[k]++; say('+1 ' + ITEM[k][0], '#8ff', x, y); } G.sfx('up'); tools(); }
@@ -75,7 +75,7 @@
     if (c === 25) core();
   }
   function core() {
-    const first = s.p === s.pmax, bonus = 4e4 * mult() * (first ? 1 : .15); s.cash += bonus; s.cores++; G.sfx('win'); const last = s.p === PL.length - 1;
+    const first = s.p === s.pmax, bonus = 4e4 * mult() * (first ? 1 : .15); s.cash += bonus; s.cores++; G.xp(40); G.sfx('win'); const last = s.p === PL.length - 1;
     if (first && !last) s.pmax++;
     G.modal('Çekirdeğe ulaştın!', `<div class="g-big">+${n(bonus)} ₡</div><p>${last ? 'Beş gezegenin tamamı bitti. Yeni galakside her şey daha sert ama çok daha değerli; robotun, eşyaların ve eserlerin seninle gelir.' : first ? `<b>${PL[s.p + 1][0]}</b> açıldı. Cevherler 6 kat değerli, kayalar daha sert.` : 'Bu çekirdeği yeniden çıkardın.'}</p>`, last ? [{ t: 'Burada kal' }, { t: 'Yeni galaksi', p: 1, fn: () => { s.g++; s.p = 0; s.pmax = 0; s.dug = {}; s.lifts = {}; s.jobs = []; prep(); while (s.jobs.length < 3) s.jobs.push(newJob()); sprites(); home(); } }] : [{ t: 'Üsse dön', p: 1, fn: home }]);
   }
@@ -196,6 +196,7 @@
   $('#tools').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; b.blur(); if (b.dataset.s) shop('up'); else use(b.dataset.i); });
   G.onkey = (k) => { const ks = Object.keys(ITEM); if (ks[+k - 1]) use(ks[+k - 1]); if ((k === 'e' || k === 'enter') && R.y < 0) shop('up'); };
   G.pointer(st, { down: (p) => (held = p), move: (p) => { if (held) held = p; }, up: () => (held = null) });
+  G.gift = (l) => { const k = ['dyn', 'cell', 'kit', 'tp', 'lift'], q = k[Math.floor(Math.random() * 5)], c = q === 'dyn' ? 4 : 2, v = Math.floor(300 * mult() * (1 + s.best / 40) * (1 + l * .05)); s.it[q] += c; s.cash += v; s.earn += v; tools(); return `+${n(v)} ₡ ve ${c} ${ITEM[q][0]}`; };
   daily(); if (dsum() > 50) setTimeout(() => G.toast(`Dronların ${n(dsum())} ₡ biriktirdi. Üs > Dron'dan topla.`), 1500);
   tools(); if (R.y >= 0 && cell(R.x, R.y) !== 0) dig(R.x, R.y); base = R.y < 0; G.autosave(() => s); G.loop(update, draw);
   if (!s.seen) { s.seen = 1; $('#gHelp').click(); }

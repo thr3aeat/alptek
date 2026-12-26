@@ -11,7 +11,8 @@ const site = {
 const groups = [
   { id: 'ana', label: '' },
   { id: 'saat', label: 'Saat' },
-  { id: 'sayac', label: 'Geri Sayım Sayaçları' },
+  { id: 'sinif', label: 'Sınıf Araçları' },
+  { id: 'sayac', label: 'Geri Sayım' },
   { id: 'hesap', label: 'Hesaplama Araçları' },
   { id: 'zaman', label: 'Zamanlayıcılar' },
   { id: 'oyun', label: 'Oyunlar' },
@@ -113,21 +114,18 @@ const counters = [
 const pages = [
   {
     id: 'home', slug: '', group: 'ana', nav: 'Ana Sayfa', icon: 'home', short: '',
-    title: 'Alp Tek', desc: 'Alp Tek: canlı İstanbul saati, sekiz ücretsiz tarayıcı oyunu, sınav ve tatil sayaçları, alarm, kronometre ve zaman hesaplama araçları tek yerde.',
+    title: 'Alp Tek', desc: 'Alp Tek: canlı İstanbul saati, on ücretsiz tarayıcı oyunu, sınav ve tatil sayaçları, alarm, kronometre ve zaman hesaplama araçları tek yerde.',
     keywords: 'ana sayfa saat kaç oyun sayaç',
-    tool: `<div class="hm">
-  <a class="hm-clock" href="/canli-saat/"><span class="hm-city">İstanbul</span><span class="big-time" id="time">--:--:--</span><span class="hm-date" id="date">&nbsp;</span><span class="hm-go">Canlı saati aç</span></a>
-  <a class="hm-play" id="hmPlay" href="/oyunlar/blok-diyari/"><small>Yeni oyun</small><b>Blok Diyarı</b><span>Kaz, üret, inşa et. Gece gölgeler gelir.</span><em>Oyna</em></a>
-  <a class="hm-amb" href="/canli-saat/?ambiyans=1"><b>Ambiyanslı saat</b><span>Şömine, yağmur ve dört manzara, tam ekran</span></a>
-</div>
+    tool: `<section class="hv" id="hv"><canvas id="hvCv" aria-label="Şu anki saate göre değişen İstanbul Boğazı çizimi"></canvas><div class="hv-t"><span class="hv-d"><span id="date">&nbsp;</span><i id="hvSun"></i></span><span class="big-time" id="time">--:--:--</span><div class="hv-b"><a class="btn primary" href="/canli-saat/">Tam ekran saat</a><a class="btn" id="hmPlay" href="/oyunlar/blok-fabrikasi/">Blok Fabrikası oyna</a></div></div><p class="hv-h">Vapura, kediye, evlere dokun.<span> Gökyüzünü yana sürükle, gün ilerlesin.</span></p></section>
 <section class="hm-sec"><div class="hm-h"><h2>Oyunlar</h2><a href="/oyunlar/">Tümü</a></div><div id="homeGames" class="hm-games"></div></section>
-<section class="hm-sec"><div class="hm-h"><h2>Kaç gün kaldı?</h2></div><div class="hm-days">{{HOME_DAYS}}</div></section>
-<section class="home-grid">{{HOME_GRID}}</section>`,
+<section class="hm-sec"><div class="hm-h"><h2>Sınıfta lazım olur</h2></div><div class="sn-r">{{HOME_SINIF}}</div></section>
+<section class="hm-sec"><div class="hm-h"><h2>Kaç gün kaldı?</h2></div><div class="gn"><a class="gn-1" id="gn1" href="/yilbasi-sayaci/"><b>–</b><span>&nbsp;</span></a><div class="gn-l" id="gnL">{{HOME_DAYS}}</div></div></section>
+<section class="hm-sec"><div class="hm-h"><h2>Bütün araçlar</h2></div><div class="dz">{{HOME_GRID}}</div></section>`,
     article: `<h2>Alp Tek nedir?</h2><p>Alp Tek; doğru saati, oyunları ve günlük zaman araçlarını bir araya getiren ücretsiz bir sitedir. Üyelik gerekmez. Oyun kayıtların ve ayarların kendi cihazında saklanır. Akıllı tahtada, eski telefonda ve yavaş internette de çalışacak şekilde hazırlandı.</p>`,
   },
   {
     id: 'saat', slug: 'canli-saat', group: 'saat', nav: 'Canlı Saat', icon: 'clock', short: 'Tam ekran ve ambiyans',
-    title: 'Canlı Saat', desc: 'Alp Tek canlı saat: atomik sunucularla milisaniye hassasiyetinde senkronize İstanbul saati, saat farkı ölçümü, dünya saatleri, geri sayım sayaçları ve zaman araçları.',
+    title: 'Canlı Saat', lead: 'Saniyesi saniyesine İstanbul saati. Tam ekranda yağmur, şömine ve manzara açabilirsin.', desc: 'Alp Tek canlı saat: atomik sunucularla milisaniye hassasiyetinde senkronize İstanbul saati, saat farkı ölçümü, dünya saatleri, geri sayım sayaçları ve zaman araçları.',
     keywords: 'saat kaç türkiye istanbul atomik',
     tool: `<section class="card hero-clock" id="heroClock">
   <div class="clock-top"><span class="pill live"><i></i>CANLI</span><span class="muted mono small" id="acc">Senkronize ediliyor…</span></div>
@@ -139,17 +137,17 @@ const pages = [
       <div class="date" id="date">&nbsp;</div>
     </div>
   </div>
-  <div class="chips"><span class="chip" id="diff">Cihaz saatiniz ölçülüyor…</span><span class="chip" id="status">⏳ Sunucuya bağlanılıyor…</span></div>
+  <div class="chips"><span class="chip" id="diff">Cihaz saatiniz ölçülüyor…</span><span class="chip" id="status">Sunucuya bağlanılıyor…</span></div>
   <div class="toolbar">
     <button class="seg" data-opt="analog" aria-pressed="true">Analog</button>
     <button class="seg" data-opt="ms" aria-pressed="false">Salise</button>
     <button class="seg" data-opt="h12" aria-pressed="false">12 saat</button>
     <button class="seg" id="resync">Yeniden senkronize et</button>
     <button class="seg" data-fullscreen="#heroClock">Tam ekran</button>
-    <button class="seg" data-amb="rain" aria-pressed="false">🌧️ Yağmur</button>
-    <button class="seg" data-amb="fire" aria-pressed="false">🔥 Şömine</button>
-    <button class="seg" data-amb="snow" aria-pressed="false">❄️ Kar</button>
-    <button class="seg" id="ambView">🏙️ Manzara</button>
+    <button class="seg" data-amb="rain" aria-pressed="false">Yağmur</button>
+    <button class="seg" data-amb="fire" aria-pressed="false">Şömine</button>
+    <button class="seg" data-amb="snow" aria-pressed="false">Kar</button>
+    <button class="seg" id="ambView">Manzara</button>
   </div>
 </section>
 <section class="stats">
@@ -362,4 +360,5 @@ const pages = [
 
 pages.push(...require('./games/pages'));
 
+pages.splice(pages.findIndex((x) => x.id === 'hafta') + 1, 0, ...require('./sinif'));
 module.exports = { site, groups, pages };

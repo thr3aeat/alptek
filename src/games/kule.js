@@ -29,8 +29,10 @@
     altin: ['Dolu Kasa', '💰', '+25 başlangıç altını', 10, 4], hasar: ['Keskin Çelik', '⚔️', 'Kule hasarı +%6', 20, 6], menzil: ['Uzun Kollar', '📏', 'Menzil +%3', 8, 9], hiz: ['Yağlı Dişli', '⚙️', 'Ateş hızı +%4', 12, 8], can: ['Sağlam Kadran', '❤️', '+2 can', 10, 4],
     ucuz: ['Usta Pazarlığı', '🏷️', 'Geliştirme %3 ucuz', 10, 7], odul: ['Hurdacı', '🪙', 'Düşman altını +%4', 12, 6], guc: ['Güç Kaynağı', '☄️', 'Yetenekler %7 hızlı dolar', 8, 8], krit: ['Zayıf Nokta', '🎯', '%2 kritik vuruş', 10, 10],
   };
-  const s = G.load({ stars: {}, gear: 0, res: {}, kills: 0, best: {}, run: null, wins: 0, seen: 0, auto: false, speed: 1 });
+  const s = G.load({ ust: {}, stars: {}, gear: 0, res: {}, kills: 0, best: {}, run: null, wins: 0, seen: 0, auto: false, speed: 1 });
   const rs = (k) => s.res[k] || 0, rcost = (k) => Math.floor(RES[k][4] * Math.pow(1.32, rs(k))), starN = () => Object.keys(s.stars).reduce((a, k) => a + s.stars[k], 0);
+  // Kule ustalığı: kullandığın kule türü her dalgada tecrübe kazanır, kalıcı güçlenir
+  const ulv = (t) => Math.floor(Math.sqrt((s.ust[t] || 0) / 12)), unx = (t) => 12 * Math.pow(ulv(t) + 1, 2);
   const body = G.shell(MAPS[0][1], '<ul><li>Boş kareye dokun, kule seç. Kuleye dokununca geliştirir, hedefini değiştirir ya da satarsın.</li><li>4. seviyede kule iki uzmanlıktan birini seçer.</li><li>Zırh her vuruştan düşer: çok hızlı ama zayıf vuruşlar zırhlılara az işler.</li><li>Her 10. dalgada <b>Zaman Yiyen</b> gelir.</li><li>Kalan canına göre yıldız, dalgalara göre çark kazanırsın. Çarkla kalıcı araştırma yap.</li><li>30. dalgadan sonra sonsuz moda geçebilirsin.</li><li>Kısayollar: 1–7 kule, boşluk dalga başlat, Q W E yetenek</li></ul>');
   body.innerHTML = '<div id="menu"></div><div id="play" hidden><div id="cvh"></div><div class="g-tools" id="tools"></div><div id="info"></div></div>';
   const st = G.stage($('#cvh'), 640, 360);
@@ -73,7 +75,7 @@
   function pos(e) { const p = B.path[e.pi], L = B.len[e.pi]; let i = 1; while (i < L.length - 1 && L[i] < e.d) i++; const f = (e.d - L[i - 1]) / (L[i] - L[i - 1] || 1), a = p[i - 1], b = p[i]; e.x = a[0] + (b[0] - a[0]) * f; e.y = a[1] + (b[1] - a[1]) * f; }
 
   /* ---------- Kule değerleri ---------- */
-  const st8 = (t) => { const b = TW[t.k], l = t.lv; let dmg = b[3] * Math.pow(1.62, l - 1) * (1 + rs('hasar') * .06), cd = b[4] * Math.pow(.95, l - 1) / (1 + rs('hiz') * .04), rg = (b[5] + (l - 1) * .13) * (1 + rs('menzil') * .03);
+  const st8 = (t) => { const b = TW[t.k], l = t.lv; let dmg = b[3] * Math.pow(1.62, l - 1) * (1 + rs('hasar') * .06) * (1 + ulv(t.k) * .04), cd = b[4] * Math.pow(.95, l - 1) / (1 + rs('hiz') * .04), rg = (b[5] + (l - 1) * .13) * (1 + rs('menzil') * .03);
     if (t.k === 'ok' && t.br === 1) rg *= 1.5; if (t.k === 'ok' && t.br === 2) cd /= 2; if (t.k === 'top' && t.br === 2) dmg *= 1.6; if (t.k === 'zeh' && t.br === 2) dmg *= 1.5; if (t.k === 'tes' && t.br === 2) dmg *= 2; if (t.aura) dmg *= 1.3; if (t.k === 'buz' && B.m === 2) dmg *= .7;
     return { dmg, cd, rg: rg * T }; };
   const MAXL = 8, ucost = (t) => Math.floor(TW[t.k][2] * [0, .7, 1.1, 2.2, 3, 4.6, 7, 11][t.lv] * (1 - rs('ucuz') * .03)), sell = (t) => Math.floor(t.sp * .7);
@@ -115,7 +117,7 @@
     if (B.on && !B.q.length && !B.en.length) endWave();
   }
   function endWave() {
-    B.on = false; const w = B.wave; let g = 22 + w * 3; B.tw.forEach((t) => { if (t.k === 'kum') { g += bank(t); if (t.br === 1) g += Math.min(400, B.gold * .06); } }); B.gold += g; const q = Math.ceil((.5 + w * .12) * DIFF[B.d][2] * (1 + B.m * .15)); s.gear += q; B.gear = (B.gear || 0) + q; const bk = B.m + '_' + B.d; s.best[bk] = Math.max(s.best[bk] || 0, w);
+    B.on = false; const w = B.wave; let g = 22 + w * 3; B.tw.forEach((t) => { if (t.k === 'kum') { g += bank(t); if (t.br === 1) g += Math.min(400, B.gold * .06); } }); B.gold += g; const q = Math.ceil((.5 + w * .12) * DIFF[B.d][2] * (1 + B.m * .15)); s.gear += q; G.xp(2 + Math.floor(w / 5) + B.d * 2); B.tw.forEach((t) => { const a = ulv(t.k); s.ust[t.k] = (s.ust[t.k] || 0) + 1 + Math.floor(w / 10); if (ulv(t.k) > a) G.toast(`${TW[t.k][0]} ustalığı ${ulv(t.k)}: hasar +%${ulv(t.k) * 4}`); }); auras(); B.gear = (B.gear || 0) + q; const bk = B.m + '_' + B.d; s.best[bk] = Math.max(s.best[bk] || 0, w);
     s.run = packRun(); G.save(); tools(); info();
     if (w === 30) return finish(true); if (s.auto) setTimeout(() => B && !B.on && !G.busy() && send(), 900 / B.sp);
   }
@@ -184,12 +186,14 @@
   function pickDiff(m) { G.modal(MAPS[m][0], `<p>${MAPS[m][7]}. Zorluk yükseldikçe çark ödülü artar.</p>`, [{ t: 'Vazgeç' }].concat(DIFF.map((d, i) => ({ t: d[0] + (s.stars[m + '_' + i] ? ' ' + '★'.repeat(s.stars[m + '_' + i]) : ''), p: i === 0, dis: i > 0 && !s.stars[m + '_' + (i - 1)], fn: () => { const go = () => { s.run = null; start(m, i); auras(); }; if (s.run) G.ask('Yarım kalan savaşın silinecek.', 'Yeni savaş', go); else go(); } })))); }
   function menu(v) {
     B = null; $('#play').hidden = true; const el = $('#menu'); el.hidden = false; v = v || 'map'; G.theme(MAPS[0][1]); G.hud([['s', 'Yıldız', `${starN()} / ${MAPS.length * 9}`], ['c', 'Çark', n(s.gear)], ['k', 'Düşman', n(s.kills)]]);
-    let h = `<div class="g-tabs"><button data-v="map" class="${v === 'map' ? 'on' : ''}">Haritalar</button><button data-v="res" class="${v === 'res' ? 'on' : ''}">Araştırma</button><button data-v="en" class="${v === 'en' ? 'on' : ''}">Düşmanlar</button></div>`;
+    let h = `<div class="g-tabs"><button data-v="map" class="${v === 'map' ? 'on' : ''}">Haritalar</button><button data-v="res" class="${v === 'res' ? 'on' : ''}">Araştırma</button><button data-v="ust" class="${v === 'ust' ? 'on' : ''}">Ustalık</button><button data-v="en" class="${v === 'en' ? 'on' : ''}">Düşmanlar</button></div>`;
     if (v === 'map') { if (s.run) h += `<button class="btn primary" data-a="cont" style="margin-bottom:10px">Devam et: ${MAPS[s.run.m][0]}, ${s.run.wave}. dalga (${DIFF[s.run.d][0]})</button>`; h += '<div class="g-grid">' + MAPS.map((m, i) => { const u = unlocked(i); return `<button class="g-item" data-m="${i}"${u ? '' : ' disabled'} style="min-height:92px;background:${m[2]}"><i style="width:44px;height:44px;margin-right:12px;border-radius:50%;border:5px solid ${m[1][1]};background:${m[3]}"></i><span><b>${m[0]}</b><small style="color:#fff">${u ? m[7] : 'Önceki haritayı bitir ya da 20. dalgaya ulaş'}</small></span><em>${[0, 1, 2].map((d) => (s.stars[i + '_' + d] ? '★'.repeat(s.stars[i + '_' + d]) : '·')).join('<br>')}</em></button>`; }).join('') + '</div>'; }
     if (v === 'res') h += '<div class="g-grid">' + Object.keys(RES).map((k) => { const r = RES[k], m = rs(k) >= r[3], c = rcost(k); return `<button class="g-item" data-r="${k}"${m || s.gear < c ? ' disabled' : ''}><i>${r[1]}</i><span><b>${r[0]} · ${rs(k)}/${r[3]}</b><small>${r[2]}</small></span><em>${m ? 'Tamam' : c + ' ⚙'}</em></button>`; }).join('') + '</div>';
+    if (v === 'ust') h += '<p class="g-note">Savaşta kullandığın her kule, dalga bitince ustalık kazanır. Her ustalık seviyesi o kulenin hasarını kalıcı olarak %4 artırır.</p><div class="g-grid">' + Object.keys(TW).map((k) => `<div class="g-item"><i style="width:26px;height:26px;margin-right:12px;border-radius:8px;background:${TW[k][1]}"></i><span><b>${TW[k][0]} · ${ulv(k)}. seviye</b><small>${n(s.ust[k] || 0)} / ${n(unx(k))} tecrübe</small></span><em>+%${ulv(k) * 4}</em></div>`).join('') + '</div>';
     if (v === 'en') { const D = { kum: 'Sıradan', kos: 'Çok hızlı, zayıf', sur: 'Kalabalık gelir; alan hasarı kullan', zir: 'Zırhı düşük hasarı emer', sif: 'Yakındakileri onarır', kal: 'Önce kalkanı kırılmalı', bol: 'Ölünce ikiye bölünür', hay: 'Yavaşlatılamaz', dev: 'Her 10. dalgada, 8 can götürür' }; h += '<div class="g-grid">' + Object.keys(EN).map((k) => `<div class="g-item"><i style="width:26px;height:26px;margin-right:12px;border-radius:50%;background:${EN[k][1]}"></i><span><b>${EN[k][0]}</b><small>${D[k]}</small></span></div>`).join('') + '</div>'; }
     el.innerHTML = h;
   }
+  G.gift = (l) => { const v = 12 + l * 3; s.gear += v; if (!B) menu(); return `+${v} çark`; };
   G.autosave(() => s); menu(); G.loop(update, draw); if (!s.seen) { s.seen = 1; $('#gHelp').click(); }
   G._t = { s, start, build, upg, send, step, auras, menu, get B() { return B; }, wave, hpOf, ucost };
 })();

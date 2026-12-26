@@ -202,7 +202,7 @@
     });
   }, 1500));
   const setAccent = (v) => { prefs.accent = v; window.__look(prefs); savePrefs(); markAccent(); };
-  const markAccent = () => $$('#accentPick button').forEach((b) => b.classList.toggle('on', b.dataset.accent === (prefs.accent || 'violet')));
+  const markAccent = () => $$('#accentPick button').forEach((b) => b.classList.toggle('on', b.dataset.accent === (prefs.accent || 'sari')));
   $$('#accentPick button').forEach((b) => b.addEventListener('click', () => { setAccent(b.dataset.accent); }));
   markAccent();
   window.addEventListener('scroll', () => $('.topbar').classList.toggle('scrolled', scrollY > 4), { passive: true });

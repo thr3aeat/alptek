@@ -86,12 +86,12 @@
     $('#stTz').textContent = `${cityName(tz)} (${utcText(-new Date().getTimezoneOffset())})`;
     Sync.on((s) => {
       const diff = $('#diff'), st = $('#status'), acc = $('#acc');
-      if (s.syncing) { st.className = 'chip'; st.textContent = '⏳ Sunucuya bağlanılıyor…'; return; }
+      if (s.syncing) { st.className = 'chip'; st.textContent = 'Sunucuya bağlanılıyor…'; return; }
       if (s.ok) {
         const off = s.offset, a = Math.abs(off), tol = Math.max(150, s.accuracy);
         diff.className = 'chip ' + (a < tol ? 'ok' : a < 2000 ? 'warn' : 'bad');
-        diff.textContent = a < tol ? '✨ Saatiniz tam senkronize!' : `Cihaz saatiniz ${(a / 1000).toFixed(a < 10000 ? 2 : 0)} sn ${off > 0 ? 'geride' : 'ileride'}`;
-        st.className = 'chip ok'; st.textContent = `✅ Atomik sunucu ile senkronize`;
+        diff.textContent = a < tol ? 'Saatiniz tam senkronize!' : `Cihaz saatiniz ${(a / 1000).toFixed(a < 10000 ? 2 : 0)} sn ${off > 0 ? 'geride' : 'ileride'}`;
+        st.className = 'chip ok'; st.textContent = `Atomik sunucu ile senkronize`;
         acc.textContent = `Senkronizasyon kesinliği: ±${Math.max(1, Math.round(s.accuracy))} ms`;
         $('#stSrc').textContent = s.source; $('#stRtt').textContent = Math.round(s.rtt) + ' ms';
         $('#stOff').textContent = `${off >= 0 ? '+' : '−'}${(a / 1000).toFixed(3)} sn`;
@@ -605,10 +605,17 @@
   function portal() {
     const T = $('#time'), D = $('#date');
     const tick = () => { const n = Sync.now(), d = ist(n); T.textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; D.textContent = istDateText(n); setTimeout(tick, 1005 - d.getUTCMilliseconds()); }; tick();
-    const days = () => $$('[data-days]').forEach((a) => { let t = Date.parse(a.dataset.days); if (/yilbasi/.test(a.getAttribute('href'))) t = Date.UTC(ist().getUTCFullYear() + 1, 0, 1) - 108e5; const k = Math.ceil((t - Sync.now()) / DAY); a.querySelector('b').textContent = k > 0 ? k : '🎉'; }); days(); setInterval(days, 6e4);
+    // En yakın gün büyük yazılır, kalanlar sırayla listelenir
+    const box = $('#gnL'), rows = $$('[data-days]'), days = () => {
+      const L = rows.map((a) => { let t = Date.parse(a.dataset.days); if (/yilbasi/.test(a.getAttribute('href'))) t = Date.UTC(ist().getUTCFullYear() + 1, 0, 1) - 108e5; return { a, t, k: Math.ceil((t - Sync.now()) / DAY), n: a.querySelector('span').textContent }; }).filter((q) => q.k > -1).sort((a, b) => a.t - b.t);
+      rows.forEach((a) => { a.hidden = true; }); L.forEach((q, i) => { const d = ist(q.t); q.a.hidden = i === 0; q.a.querySelector('b').textContent = q.k > 0 ? q.k : 'Bugün'; q.a.querySelector('small').textContent = `${d.getUTCDate()} ${AY[d.getUTCMonth()]} ${GUN[d.getUTCDay()]}`; box.appendChild(q.a); });
+      if (L[0]) { const g = $('#gn1'), d = ist(L[0].t); g.href = L[0].a.getAttribute('href'); g.querySelector('b').textContent = L[0].k > 0 ? L[0].k : 'Bugün'; g.querySelector('span').textContent = `gün sonra ${L[0].n}, ${d.getUTCDate()} ${AY[d.getUTCMonth()]}`; }
+    }; days(); setInterval(days, 6e4);
+    // Ders saatleri girildiyse teneffüse kalan süre ana sayfada da görünür
+    const zl = store.get('zil', null), zb = $('#hmZil'); if (zl && zb) { const zt = () => { const d = ist(), w = d.getUTCDay(), m = d.getUTCHours() * 60 + d.getUTCMinutes(); let t = zl.bas.split(':')[0] * 60 + +zl.bas.split(':')[1], r = null; if (w && w < 6 && m >= t) for (let i = 1; i <= zl.say && !r; i++) { t += zl.ders; if (m < t) r = [t - m, i === zl.say ? 'dakika sonra çıkış' : 'dakika sonra teneffüs']; else if (i < zl.say) { t += i === +zl.ogle ? zl.osure : zl.ara; if (m < t) r = [t - m, 'dakika sonra ders']; } } if (r) zb.innerHTML = `<em>${r[0]}</em><b>Ders Zili</b><span>${r[1]}</span>`; }; zt(); setInterval(zt, 15e3); }
     // En son oynanan oyun varsa "devam et" olarak göster
-    const G = { blok: ['blok-diyari', 'Blok Diyarı'], parkur: ['parkur-kulesi', 'Parkur Kulesi'], maden: ['derin-maden', 'Derin Maden'], atolye: ['zaman-atolyesi', 'Zaman Atölyesi'], kule: ['kadran-savunmasi', 'Kadran Savunması'], devre: ['isik-devresi', 'Işık Devresi'], noel: ['noel-baba', 'Noel Baba Mesaide'], terlik: ['ucan-terlik', 'Uçan Terlik'] }, l = G[store.get('lastGame', '')], p = $('#hmPlay');
-    if (l) { p.href = `/oyunlar/${l[0]}/`; p.innerHTML = `<small>Kaldığın yerden</small><b>${l[1]}</b><span>Kaydın bu cihazda duruyor.</span><em>Devam et</em>`; }
+    const G = { fabrika: ['blok-fabrikasi', 'Blok Fabrikası'], evcil: ['evcil-takimi', 'Evcil Takımı'], blok: ['blok-diyari', 'Blok Diyarı'], parkur: ['parkur-kulesi', 'Parkur Kulesi'], maden: ['derin-maden', 'Derin Maden'], atolye: ['zaman-atolyesi', 'Zaman Atölyesi'], kule: ['kadran-savunmasi', 'Kadran Savunması'], devre: ['isik-devresi', 'Işık Devresi'], noel: ['noel-baba', 'Noel Baba Mesaide'], terlik: ['ucan-terlik', 'Uçan Terlik'] }, l = G[store.get('lastGame', '')], p = $('#hmPlay');
+    if (l) { p.href = `/oyunlar/${l[0]}/`; p.textContent = `${l[1]}: devam et`; }
   }
 
   const map = { yilbasi: yilbasiEgg, home: portal, saat: home, dunya, cevirici, hafta, gerisayim, tatiller, kalan: () => dayCalc('kalan'), oldu: () => dayCalc('oldu'), fark, uyku, yas, unix, alarm, krono, zamanlayici, pomodoro, namaz };

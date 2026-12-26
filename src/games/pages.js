@@ -8,10 +8,18 @@ const common = [
 ];
 const g = (o) => ({ group: 'oyun', tool: shell(o.game), faq: common, ...o });
 module.exports = [
-  g({ id: 'oyunlar', slug: 'oyunlar', game: 'hub', nav: 'Tüm Oyunlar', icon: 'game', short: '8 özel oyun', title: 'Alp Tek Oyunları', badge: 'YENİ',
-    desc: 'Alp Tek\'e özel ücretsiz tarayıcı oyunları: Blok Diyarı, Parkur Kulesi, Zaman Atölyesi, Derin Maden, Kadran Savunması, Işık Devresi, Noel Baba Mesaide ve Uçan Terlik. İlerleme kaydedilir, eski cihazlarda da çalışır.',
-    lead: 'Yalnızca burada bulabileceğiniz, ilerlemesi kaydedilen sekiz oyun. İndirme yok, eski cihazlarda da çalışır.', keywords: 'oyun oyna game eğlence',
+  g({ id: 'oyunlar', slug: 'oyunlar', game: 'hub', nav: 'Tüm Oyunlar', icon: 'game', short: '10 özel oyun', title: 'Alp Tek Oyunları', badge: 'YENİ',
+    desc: 'Alp Tek\'e özel ücretsiz tarayıcı oyunları: Blok Fabrikası, Evcil Takımı, Blok Diyarı, Parkur Kulesi, Zaman Atölyesi, Derin Maden, Kadran Savunması, Işık Devresi, Noel Baba Mesaide ve Uçan Terlik. İlerleme kaydedilir, eski cihazlarda da çalışır.',
+    lead: 'Yalnızca burada bulabileceğiniz, ilerlemesi kaydedilen on oyun. İndirme yok, eski cihazlarda da çalışır.', keywords: 'oyun oyna game eğlence',
     article: '<h2>Kaldığınız yerden devam edin</h2><p>Her oyunun kendi teması, kalıcı yükseltmeleri ve bitirdikten sonra da süren bir ilerleme sistemi vardır. Kaydınız cihazınızda otomatik tutulur.</p>' }),
+  g({ id: 'fabrika', slug: 'oyunlar/blok-fabrikasi', game: 'fabrika', nav: 'Blok Fabrikası', icon: 'gear', badge: 'YENİ', short: 'Ada kur ve büyüt', title: 'Blok Fabrikası',
+    desc: 'Blok Fabrikası: adanda yürü, 12 makine kur, bantları hızlandır, balçıkları yakala ve roketle yeni adalara uç. Akıllı tahtada dokunarak oynanan ücretsiz fabrika oyunu.',
+    lead: 'Dokun, yürü, makine kur. Fabrikan büyüsün, roketle yeni adaya uç.', keywords: 'oyun fabrika tycoon ada blok akıllı tahta',
+    article: '<h2>Nasıl oynanır?</h2><p>Gitmek istediğin yere dokun. Yeşil karenin üstünde durunca makine kurulur ya da gelişir. Bant blokları kasaya taşır; paranı kasadan topla.</p><h2>Yeni adalar</h2><p>On iki makineyi kurup roketi alınca yeni temalı adaya uçar, kalıcı bir kart seçersin. Adaların sonu yoktur.</p>' }),
+  g({ id: 'evcil', slug: 'oyunlar/evcil-takimi', game: 'evcil', nav: 'Evcil Takımı', icon: 'game', badge: 'YENİ', short: 'Topla ve birleştir', title: 'Evcil Takımı',
+    desc: 'Evcil Takımı: kristal kır, yumurta aç, 32 evcil hayvanı topla ve birleştir. Akıllı tahtada birkaç kişinin aynı anda dokunarak oynayabildiği ücretsiz oyun.',
+    lead: 'Kristal kır, yumurta aç, takımını büyüt. Tahtada hep birlikte dokunun.', keywords: 'oyun evcil hayvan yumurta pet simulator akıllı tahta çok kişilik',
+    article: '<h2>Nasıl oynanır?</h2><p>Kristallere dokun, evcillerin de saldırır. Kazandığın parayla yumurta aç; aynı evcilden üç tane birleşip güçlenir. Hızlı dokunmak Coşku başlatır.</p><h2>Yumurtalar</h2><p>Yumurtalar yalnız oyun içi parayla açılır, gerçek para yoktur. Çıkma oranları Takım bölümünde yazar.</p>' }),
   g({ id: 'blok', slug: 'oyunlar/blok-diyari', game: 'blok', nav: 'Blok Diyarı', icon: 'cube', badge: 'YENİ', short: 'Kaz ve inşa et', title: 'Blok Diyarı',
     desc: 'Blok Diyarı: blokları kır, alet üret, evini inşa et, geceleri gölgelere karşı savun. Eski cihazlarda da akıcı çalışan ücretsiz blok ve hayatta kalma oyunu.',
     lead: 'Kaz, üret, inşa et. Hava kararınca gölgeler gelir.', keywords: 'oyun blok inşa kazma hayatta kalma yaratıcı',

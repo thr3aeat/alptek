@@ -19,7 +19,7 @@ const walk = (d) => fs.readdirSync(d).sort().reduce((a, f) => { const p = path.j
 const VERSION = walk(SRC).concat(__filename).reduce((h, f) => h.update(fs.readFileSync(f)), crypto.createHash('sha1')).digest('hex').slice(0, 10);
 const js = (code, target = 'es2015') => esbuild.transformSync(code, { loader: 'js', format: 'iife', target, minify: true, charset: 'utf8' }).code.trim();
 const inlineSafe = (s) => s.replace(/<\/(script|style)/gi, '<\\/$1');
-const CSS = esbuild.transformSync(read('assets/style.css') + read('assets/game.css'), { loader: 'css', target: ['chrome49', 'safari10'], minify: true, charset: 'utf8' }).code.trim();
+const CSS = esbuild.transformSync(read('assets/style.css') + read('assets/game.css') + read('assets/theme.css'), { loader: 'css', target: ['chrome49', 'safari10'], minify: true, charset: 'utf8' }).code.trim();
 const HEAD_JS = inlineSafe(js(read('head.js'), 'es5')), BOOT_JS = inlineSafe(js(read('boot.js'), 'es5'));
 const GOOGLE_VERIFY = process.env.GOOGLE_SITE_VERIFICATION || site.googleVerify || '';
 
@@ -33,7 +33,7 @@ function nav(active) {
   return groups.map((g) => {
     const items = pages.filter((p) => p.group === g.id).map((p) =>
       `<a class="nav-item${p.id === active ? ' active' : ''}" href="${href(p)}" data-id="${p.id}">${ico(p.icon)}<span>${p.nav}</span>${p.badge ? `<em class="badge">${p.badge}</em>` : ''}</a>`).join('');
-    return `<div class="nav-group">${g.label ? `<div class="nav-label">${g.label}</div>` : ''}${items}</div>`;
+    return `<div class="nav-group g-${g.id}">${g.label ? `<div class="nav-label">${g.label}</div>` : ''}${items}</div>`;
   }).join('');
 }
 
@@ -58,7 +58,7 @@ function layout(p) {
 <link rel="canonical" href="${url}">
 ${GOOGLE_VERIFY ? `<meta name="google-site-verification" content="${GOOGLE_VERIFY}">` : ""}
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#08090f">
+<meta name="theme-color" content="#13271f">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${site.name}">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${p.desc}"><meta property="og:url" content="${url}">
 <meta property="og:image" content="${SITE_URL}/assets/og.svg"><meta name="twitter:card" content="summary_large_image">
@@ -69,8 +69,7 @@ ${GOOGLE_VERIFY ? `<meta name="google-site-verification" content="${GOOGLE_VERIF
 ${site.adsenseClient ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${site.adsenseClient}" crossorigin="anonymous"></script>` : ''}
 ${faq}
 </head>
-<body data-page="${p.id}"${p.game ? ' class="game-page"' : ''}>
-<div class="bg-fx" aria-hidden="true"><i></i><i></i><i></i></div>
+<body data-page="${p.id}" data-g="${p.group || ''}"${p.game ? ' class="game-page"' : ''}>
 <aside class="sidebar" id="sidebar">
   <a class="brand" href="/"><span class="logo">${ico('logo')}</span><span><b>Alp Tek</b><small>Alp Yazılım</small></span></a>
   <button class="search-btn" data-open-palette>${ico('search')}<span>Araç ara…</span><kbd>Ctrl K</kbd></button>
@@ -88,7 +87,7 @@ ${faq}
       <button class="icon-btn fav-toggle" id="favBtn" aria-label="Favorilere ekle" title="Favorilere ekle">${ico('star')}</button>
       <button class="icon-btn" id="shareBtn" aria-label="Paylaş" title="Paylaş">${ico('share')}</button>
       <button class="icon-btn" id="liteBtn" aria-label="Hafif mod" title="Hafif mod: eski ve yavaş cihazlarda efektleri kapatır">${ico('bolt')}</button>
-      <div class="accent-pick" id="accentPick" title="Vurgu rengi"><button data-accent="violet"></button><button data-accent="cyan"></button><button data-accent="emerald"></button><button data-accent="amber"></button><button data-accent="rose"></button></div>
+      <div class="accent-pick" id="accentPick" title="Vurgu rengi"><button data-accent="sari" aria-label="Sarı"></button><button data-accent="cyan"></button><button data-accent="emerald"></button><button data-accent="amber"></button><button data-accent="rose"></button></div>
       <button class="icon-btn" id="setBtn" aria-label="Ayarlar" title="Ayarlar">${ico('sliders')}</button>
       <button class="icon-btn" id="themeBtn" aria-label="Tema değiştir" title="Tema">${ico('sun', 'i-sun')}${ico('moon', 'i-moon')}</button>
     </div>
@@ -111,7 +110,8 @@ ${faq}
 <div class="toast" id="toast"></div>
 <script defer src="/assets/app.js?v=${VERSION}"></script>
 ${p.game ? `<script defer src="/assets/games/core.js?v=${VERSION}"></script>
-<script defer src="/assets/games/${p.game}.js?v=${VERSION}"></script>` : `<script defer src="/assets/tools.js?v=${VERSION}"></script>${p.id === 'home' ? `<script defer src="/assets/games/hub.js?v=${VERSION}"></script>` : ''}`}
+<script defer src="/assets/games/${p.game}.js?v=${VERSION}"></script>` : `<script defer src="/assets/tools.js?v=${VERSION}"></script>${p.id === 'home' ? `<script defer src="/assets/games/hub.js?v=${VERSION}"></script>
+<script defer src="/assets/bogaz.js?v=${VERSION}"></script>` : ''}${p.sinif ? `<script defer src="/assets/sinif.js?v=${VERSION}"></script>` : ''}`}
 </body>
 </html>`;
 }
@@ -125,11 +125,12 @@ function related(p) {
 const card = (x) => `<a class="tool-card" href="${href(x)}"><span class="tc-ico">${ico(x.icon)}</span><span class="tc-t">${x.nav}</span><span class="tc-d">${x.short || ''}</span></a>`;
 
 // Ana sayfadaki araç ızgarası
-const homeDays = pages.filter((p) => /data-target="/.test(p.tool || '') && p.group === 'sayac').map((p) => { const m = p.tool.match(/data-target="([^"]+)"/); return `<a href="${href(p)}" data-days="${m[1]}"><b>–</b><span>${p.nav.replace(' Sayacı', '')}</span></a>`; }).join('');
-const homeGrid = groups.filter((g) => g.id !== 'ana' && g.id !== 'oyun').map((g) => `<div class="grid-group"><h3>${g.label}</h3><div class="tool-grid">${pages.filter(p => p.group === g.id && p.id !== 'home').map(card).join('')}</div></div>`).join('');
+const homeDays = pages.filter((p) => /data-target="/.test(p.tool || '') && p.group === 'sayac').map((p) => { const m = p.tool.match(/data-target="([^"]+)"/); return `<a href="${href(p)}" data-days="${m[1]}"><b>–</b><span>${p.nav.replace(' Sayacı', '')}</span><small></small></a>`; }).join('');
+const homeSinif = pages.filter((p) => p.group === 'sinif').map((p) => `<a href="${href(p)}"${p.id === 'zil' ? ' id="hmZil"' : ''}>${ico(p.icon)}<b>${p.nav}</b><span>${p.short}</span></a>`).join('');
+const homeGrid = groups.filter((g) => g.id !== 'ana').map((g) => `<div data-g="${g.id}"><h3>${g.label}</h3>${pages.filter((p) => p.group === g.id && !p.hidden).map((x) => `<a href="${href(x)}">${x.nav}</a>`).join('')}</div>`).join('');
 
 for (const p of pages) {
-  if (p.tool) p.tool = p.tool.replace('{{HOME_GRID}}', homeGrid).replace('{{HOME_DAYS}}', homeDays);
+  if (p.tool) p.tool = p.tool.replace('{{HOME_GRID}}', homeGrid).replace('{{HOME_DAYS}}', homeDays).replace('{{HOME_SINIF}}', homeSinif);
   const dir = p.slug ? path.join(DIST, p.slug) : DIST;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), layout(p));
@@ -143,7 +144,7 @@ const copy = (src, dst) => { fs.mkdirSync(path.dirname(dst), { recursive: true }
 for (const f of fs.readdirSync(path.join(SRC, 'assets'))) if (!/\.(js|css)$/.test(f)) copy(path.join(SRC, 'assets', f), path.join(DIST, 'assets', f));
 const out = (f, s) => { fs.mkdirSync(path.dirname(path.join(DIST, 'assets', f)), { recursive: true }); fs.writeFileSync(path.join(DIST, 'assets', f), s); };
 out('app.js', js(`window.__PAGES=${navData};window.__ICONS=${JSON.stringify(icons)};\n${read('assets/poly.js')}\n${read('assets/app.js')}\n${read('assets/extras.js')}`));
-out('tools.js', js(read('assets/tools.js')));
+for (const f of ['tools.js', 'bogaz.js', 'sinif.js']) out(f, js(read('assets/' + f)));
 for (const f of fs.readdirSync(path.join(SRC, 'games'))) if (/\.js$/.test(f) && f !== 'pages.js') out('games/' + f, js(read('games/' + f)));
 for (const f of fs.readdirSync(path.join(__dirname, 'src/root'))) copy(path.join(__dirname, 'src/root', f), path.join(DIST, f));
 // service worker sürümü

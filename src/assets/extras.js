@@ -32,13 +32,13 @@
   window.AT.setXmas = (v) => { prefs.xmas = v; savePrefs(); applyXmas(); paint(); };
 
   /* ---------- Ayarlar paneli ---------- */
-  const COL = [['violet', '#8b5cf6'], ['cyan', '#06b6d4'], ['emerald', '#10b981'], ['amber', '#f59e0b'], ['rose', '#ec4899'], ['#ef4444', '#ef4444'], ['#3b82f6', '#3b82f6'], ['#84cc16', '#84cc16']];
+  const COL = [['sari', '#ffd54a'], ['cyan', '#5cc3e8'], ['emerald', '#7fd67a'], ['amber', '#ff9a4d'], ['rose', '#f58fbc'], ['violet', '#9d7bf5'], ['#ef4444', '#ef4444'], ['#3b82f6', '#3b82f6'], ['#84cc16', '#84cc16']];
   const AMB = [['rain', '🌧️ Yağmur'], ['fire', '🔥 Şömine'], ['snow', '❄️ Kar']];
   const sw = (k, t, d, v) => `<button class="set-row" data-sw="${k}" role="switch" aria-checked="${!!v}"><span><b>${t}</b><small>${d}</small></span><i></i></button>`;
   const seg = (k, t, o, v) => `<div class="set-seg"><span>${t}</span><div>${o.map((q) => `<button data-ak="${k}" data-av="${q[0]}" class="${String(v) === String(q[0]) ? 'on' : ''}">${q[1]}</button>`).join('')}</div></div>`;
   let panel = null;
   function html() {
-    const a = prefs.accent || 'violet', cust = a[0] === '#' ? a : '#8b5cf6';
+    const a = prefs.accent || 'sari', cust = a[0] === '#' ? a : '#ffd54a';
     return `<div class="set-box" role="dialog" aria-modal="true" aria-label="Ayarlar"><div class="set-head"><h2>Ayarlar</h2><button class="icon-btn" data-close aria-label="Kapat">${ico('x')}</button></div>
     <h3>Renk</h3><div class="set-cols">${COL.map((c) => `<button data-col="${c[0]}" style="background:${c[1]}" class="${a === c[0] ? 'on' : ''}" aria-label="${c[0]}"></button>`).join('')}<label class="set-pick" title="Kendi rengin"><input type="color" data-pick="accent" value="${cust}">Özel</label></div>
     <div class="set-line"><span>Saat rakamlarının rengi</span><input type="color" data-pick="clock" value="${prefs.clock || '#ffffff'}" aria-label="Saat rengi">${prefs.clock ? '<button class="btn sm" data-clr>Sıfırla</button>' : ''}</div>
@@ -157,7 +157,7 @@
     if (promo || panel || document.hidden || prefs.promo === false || document.fullscreenElement || $('.fs') || $('.modal:not([hidden])') || !$('#palette').hidden || body.classList.contains('game-page')) return false;
     try { sessionStorage.setItem('at:promo', Date.now()); } catch (e) {}
     promo = document.createElement('aside'); promo.className = 'promo'; promo.setAttribute('aria-label', 'Alp Tek tanıtımı');
-    promo.innerHTML = `<button class="promo-x" aria-label="Reklamı kapat">${ico('x')}</button><small>Eymen Yazılım mı?</small><strong>ALPTEK karşınızda!</strong><div class="promo-l">${PROMO.map((p) => `<a href="${p[2]}">${p[0]} ${p[1]}</a>`).join('')}</div><p>Her şey ALPTEK'te!</p><a class="btn primary" href="/oyunlar/">ALPTEK: Şimdi girin!</a>`;
+    promo.innerHTML = `<button class="promo-x" aria-label="Reklamı kapat">${ico('x')}</button><small>Eymen Yazılım mı?</small><strong>ALPTEK karşınızda!</strong><div class="promo-l">${PROMO.map((p) => `<a href="${p[2]}">${p[1]}</a>`).join('')}</div><p>Her şey ALPTEK'te!</p><a class="btn primary" href="/oyunlar/">ALPTEK: Şimdi girin!</a>`;
     promo.addEventListener('click', (e) => { if (e.target.closest('.promo-x')) hidePromo(); else if (e.target.closest('[href="#xmas"]')) { e.preventDefault(); window.AT.setXmas(true); hidePromo(); toast('Yılbaşı modu açık 🎄'); } });
     body.appendChild(promo); promoT = setTimeout(hidePromo, 15000); return true;
   }

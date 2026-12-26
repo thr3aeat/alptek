@@ -62,7 +62,7 @@
   }
   const starOf = () => (L.mv <= L.opt * 1.25 + 2 ? 3 : L.mv <= L.opt * 1.8 + 5 ? 2 : 1);
   function win() {
-    winT = 1; s.solved++; G.sfx('win');
+    winT = 1; s.solved++; G.sfx('win'); G.xp(4 + Math.min(16, Math.floor(L.n / 4))); if (s.solved % 10 === 0) { s.coin += 3; G.toast(`Işık Şehri büyüdü: ${s.solved / 10}. mahalle aydınlandı, +3 ipucu`); }
     if (L.mode === 'race') { race.k++; race.t += 6 + L.W * L.H * .55; setTimeout(() => race && start(make(Math.random() * 1e9, Math.min(60, 3 + race.k * 2), 'race')), 350); return; }
     if (L.mode === 'day') { const y = new Date(Date.now() + 108e5 - 864e5).toISOString().slice(0, 10); s.streak = s.day === y ? s.streak + 1 : 1; s.bestStreak = Math.max(s.bestStreak, s.streak); s.day = today(); const c = 3 + Math.min(7, s.streak); s.coin += c; G.save(); return void setTimeout(() => G.modal('Günlük bulmaca tamam', `<p>${s.streak} günlük seri. +${c} ipucu kazandın.</p>`, [{ t: 'Bölümlere dön', p: 1, fn: () => level(s.lv) }]), 700); }
     const k = L.hint ? Math.min(2, starOf()) : starOf(), old = s.by[L.n] || 0, n = L.n; if (k > old) { s.stars += k - old; s.by[n] = k; } if (!old && (k === 3 || n % 5 === 0)) s.coin++;
@@ -93,7 +93,7 @@
   }
   function ui() {
     G.hud(L.mode === 'race' && race ? [['t', 'Süre', Math.ceil(race.t) + ' sn'], ['k', 'Çözülen', race.k], ['r', 'Rekor', s.race]] : [['l', L.mode === 'day' ? 'Günlük' : 'Bölüm', L.mode === 'day' ? today().slice(8) + '.' + today().slice(5, 7) : L.n], ['m', 'Hamle', `${L.mv} / ${L.opt}`], ['o', 'Yanan', `${L.on}/${L.cur.length}`], ['s', 'Yıldız', s.stars]]);
-    $('#tools').innerHTML = `<button data-a="hint"><b>💡 ${s.coin}</b>İpucu</button><button data-a="re"><b>↻</b>Baştan</button><button data-a="lv"><b>▦</b>Bölümler</button><button data-a="day"><b>📅</b>Günlük${s.day === today() ? ' ✓' : ''}</button><button data-a="race"><b>⏱</b>Yarış</button><button data-a="skin"><b>◐</b>Tema</button>`;
+    $('#tools').innerHTML = `<button data-a="hint"><b>💡 ${s.coin}</b>İpucu</button><button data-a="re"><b>↻</b>Baştan</button><button data-a="lv"><b>▦</b>Bölümler</button><button data-a="day"><b>📅</b>Günlük${s.day === today() ? ' ✓' : ''}</button><button data-a="race"><b>⏱</b>Yarış</button><button data-a="city"><b>🏙️</b>Şehrim</button><button data-a="skin"><b>◐</b>Tema</button>`;
   }
   let page = 0;
   function levels() {
@@ -101,13 +101,20 @@
     const r = () => { let h = `<div class="g-list" style="align-items:center"><button class="btn sm" data-p="-1"${page ? '' : ' disabled'}>‹</button><span class="g-note">&nbsp;${TH[Math.floor(page * 2) % TH.length][0]} · ${page * 30 + 1}–${page * 30 + 30}&nbsp;</span><button class="btn sm" data-p="1"${(page + 1) * 30 < s.max ? '' : ' disabled'}>›</button></div><div class="g-tools" style="justify-content:flex-start">`; for (let i = page * 30 + 1; i <= page * 30 + 30; i++) h += `<button data-l="${i}"${i > s.max ? ' disabled' : ''} class="${i === s.lv ? 'on' : ''}"><b>${i}</b>${i > s.max ? '🔒' : '★'.repeat(s.by[i] || 0) || '–'}</button>`; m.box.innerHTML = h + '</div>'; };
     r(); m.box.addEventListener('click', (e) => { const p = e.target.closest('[data-p]'), l = e.target.closest('[data-l]'); if (p && !p.disabled) { page += +p.dataset.p; r(); } if (l && !l.disabled) { m.close(); level(+l.dataset.l); } });
   }
+  // Işık Şehri: çözdüğün her devre bir binanın ışıklarını yakar
+  function city() {
+    const m = G.modal('Işık Şehri', `<canvas id="cty" width="800" height="380" style="width:100%;border-radius:12px;display:block"></canvas><p style="margin-top:10px"><b style="color:#fff">${s.solved}</b> bina aydınlandı. Her 10 bina yeni bir mahalle ve 3 ipucu demek.</p>`, [{ t: 'Kapat', p: 1 }], { soft: 1, cls: 'g-wide' }), c = $('#cty').getContext('2d'), r = G.rng(77), ds = Math.floor(s.solved / 60), k = s.solved % 60 + (ds ? 0 : 0), pal = TH[ds % TH.length];
+    c.fillStyle = '#070a16'; c.fillRect(0, 0, 800, 380); for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${.2 + r() * .6})`; c.fillRect(r() * 800, r() * 200, 2, 2); } c.fillStyle = '#f3ecd0'; c.beginPath(); c.arc(690, 60, 24, 0, 7); c.fill();
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 20; i++) { const id = (2 - row) * 20 + i, on = id < k, w = 34, h = 50 + r() * 90 - (2 - row) * 8 + (2 - row) * 30, x = i * 40 + (row % 2) * 14 - 6, y = 235 + row * 68; c.fillStyle = on ? G.shade(pal[1][0], -.5 + row * .1) : ['#10141f', '#141926', '#181e2d'][row]; c.fillRect(x, y - h, w, h + 90); if (on) { c.fillStyle = pal[3]; c.fillRect(x - 2, y - h - 4, w + 4, 4); } for (let a = 0; a < 3; a++) for (let b = 0; b < Math.floor(h / 15); b++) { const q = r(); c.fillStyle = on ? (q < .75 ? pal[4] : pal[3]) : 'rgba(255,255,255,.05)'; if (!on || q < .85) c.fillRect(x + 5 + a * 9, y - h + 8 + b * 15, 6, 8); } }
+  }
   function skins() {
     const m = G.modal('Tema', '<div class="g-grid">' + `<button class="g-item${s.skin < 0 ? ' on' : ''}" data-k="-1"><i>🔀</i><span><b>Bölüme göre</b><small>Her 15 bölümde değişir</small></span></button>` + TH.map((t, i) => { const ok = s.max > i * 15; return `<button class="g-item${s.skin === i ? ' on' : ''}" data-k="${i}"${ok ? '' : ' disabled'}><i style="width:26px;height:26px;margin-right:10px;border-radius:7px;background:${t[3]}"></i><span><b>${t[0]}</b><small>${ok ? 'Açık' : `${i * 15}. bölümü bitir`}</small></span></button>`; }).join('') + '</div>', [{ t: 'Kapat' }], { soft: 1 });
     m.box.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b && !b.disabled) { s.skin = +b.dataset.k; m.close(); G.theme(theme()[1]); dirty = true; } });
   }
-  $('#tools').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'hint') hint(); if (a === 're') { if (L.mode === 'lv') { s.cur = null; level(L.n); } else if (L.mode === 'day') daily(); else startRace(); } if (a === 'lv') levels(); if (a === 'day') daily(); if (a === 'race') startRace(); if (a === 'skin') skins(); });
+  $('#tools').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'hint') hint(); if (a === 're') { if (L.mode === 'lv') { s.cur = null; level(L.n); } else if (L.mode === 'day') daily(); else startRace(); } if (a === 'lv') levels(); if (a === 'day') daily(); if (a === 'race') startRace(); if (a === 'skin') skins(); if (a === 'city') city(); });
   G.pointer(st, { down: (p) => { const x = Math.floor((p.x - 20) / 60), y = Math.floor((p.y - 20) / 60); if (x >= 0 && y >= 0 && x < L.W && y < L.H) turn(y * L.W + x); } });
   st.onfit = () => (dirty = true);
+  G.gift = (l) => { const v = 2 + Math.floor(l / 6); s.coin += v; ui(); return `+${v} ipucu`; };
   level(s.lv); G.autosave(() => s); G.loop(() => {}, draw);
   G._t = { s, make, turn, get L() { return L; }, level, hint, daily, startRace };
 })();

@@ -23,8 +23,9 @@
   };
   const SHOP = { atla: ['Zaman Atlama', '⏩', '1 saatlik üretimi hemen al', () => 8], coskun: ['Coşkun Mesai', '🔥', '10 dakika ×3 üretim', () => 5], damga: ['Usta Damgası', '🏅', 'Kalıcı olarak bütün üretim ×1,15', () => 10 + s.stamp * 6] };
 
+  const YOL = [['Kum Bekçisi', '🧕'], ['Kule Çancısı', '🔔'], ['Buharlı Mucit', '👨‍🔧'], ['Elektrik Kız', '👩‍🔬'], ['Kayıp Şövalye', '🤺'], ['Uzay Kedisi', '🐱‍🚀'], ['Robot Dede', '🤖'], ['Dinozor Saatçi', '🦖'], ['Yarının Çocuğu', '🧒'], ['Zaman Tilkisi', '🦊']], ylv = (i) => Math.floor(Math.sqrt(s.yol[i] || 0)), yT = () => YOL.reduce((a, _, i) => a + ylv(i), 0);
   const fresh = () => ({ t: 0, run: 0, own: P.map(() => 0), up: {}, era: 0, wind: 0 });
-  let s = G.load({ ...fresh(), all: 0, kr: 0, krs: 0, tree: {}, gear: 0, gearAll: 0, stamp: 0, clicks: 0, rifts: 0, resets: 0, done: 0, ach: {}, orders: [], boost: [], last: Date.now(), bulk: 1, play: 0 });
+  let s = G.load({ ...fresh(), yol: {}, all: 0, kr: 0, krs: 0, tree: {}, gear: 0, gearAll: 0, stamp: 0, clicks: 0, rifts: 0, resets: 0, done: 0, ach: {}, orders: [], boost: [], last: Date.now(), bulk: 1, play: 0 });
   const tr = (k) => s.tree[k] || 0, up = (k) => s.up[k] || 0;
   const body = G.shell(ERA[s.era][1], `<ul><li>Saate dokun: an kazanır, yayı kurarsın. Yay gerginken <b>bütün atölye</b> hızlanır.</li><li>Her saatte 10, 25, 50, 100… adede ulaşınca o saat iki kat üretir.</li><li>Çağ atlamak üretimi üçe katlar ve yeni saatler açar.</li><li>Siparişler çark verir; çarklar tur sıfırlansa da kalır.</li><li>Üretim 1 Mr anı geçince zamanı sıfırlayıp Kronon alabilirsin. Kronon kalıcı bonustur.</li></ul>`);
   body.innerHTML = `<div class="at-grid"><div class="at-left" id="left"><div class="g-big" id="tot"></div><div class="g-note" id="rate" style="margin:0 0 8px"></div>
@@ -37,7 +38,7 @@
   const achN = () => Object.keys(s.ach).length;
   const windMul = () => 1 + s.wind * (1 + .5 * up('yay'));
   const boostMul = () => s.boost.reduce((a, b) => a * b.m, 1);
-  const global = () => Math.pow(3, s.era) * Math.pow(1.5, up('disli')) * (1 + s.kr * krBonus()) * (1 + achN() * .03) * Math.pow(1.15, s.stamp);
+  const global = () => Math.pow(3, s.era) * Math.pow(1.5, up('disli')) * (1 + s.kr * krBonus()) * (1 + achN() * .03) * (1 + yT() * .06) * Math.pow(1.15, s.stamp);
   const miles = (i) => MILE.filter((m) => s.own[i] >= m).length;
   const one = (i) => P[i][3] * Math.pow(2, miles(i));
   let cache = 0;
@@ -73,7 +74,7 @@
   ERA.forEach((e, i) => i && ACH.push(['e' + i, e[0], () => s.era >= i]));
 
   /* ---------- Arayüz ---------- */
-  const TABS = [['saat', 'Saatler'], ['up', 'Yükseltme'], ['ord', 'Siparişler'], ['kr', 'Kronon'], ['ach', 'Başarımlar']];
+  const TABS = [['saat', 'Saatler'], ['up', 'Yükseltme'], ['ord', 'Siparişler'], ['kr', 'Kronon'], ['yol', 'Yolcular'], ['ach', 'Başarımlar']];
   let tab = 'saat';
   const item = (a, i, b, c, e, x = '') => `<button class="g-item" data-act="${a}"${x}><i>${i}</i><span><b>${b}</b><small>${c}</small></span><em>${e}</em></button>`;
   function render() {
@@ -91,6 +92,7 @@
     } else if (tab === 'kr') {
       const g = krGain(), free = s.kr - s.krs;
       h = `<p class="g-note">Toplam <b>${n(s.kr)}</b> Kronon, üretime +%${n(s.kr * krBonus() * 100)}. Harcanabilir: <b>${n(free)}</b> (harcamak bonusu düşürmez).</p><button class="btn primary" data-act="reset"${g ? '' : ' disabled'}>${g ? `Zamanı sıfırla: +${n(g)} Kronon` : `Bu turda ${n(1e9)} an gerekli (${n(s.run)})`}</button><div class="g-grid" style="margin-top:12px">` + Object.keys(TREE).map((k) => { const t = TREE[k], l = tr(k), c = t[3][l]; return item('tree:' + k, t[1], `${t[0]} · ${l}/${t[3].length}`, t[2], c == null ? 'Tamam' : n(c), c == null || c > free ? ' disabled' : ''); }).join('') + '</div>';
+    } else if (tab === 'yol') { h = `<p class="g-note">Zaman çatlaklarından yolcu kartı çıkar. Aynı kart biriktikçe yolcu seviye atlar. Toplam ${yT()} seviye: üretim +%${yT() * 6}</p><div class="g-grid">` + YOL.map((q, i) => { const c = s.yol[i] || 0, v = ylv(i); return `<div class="g-item${v ? ' on' : ''}"${v ? '' : ' style="opacity:.55"'}><i>${v ? q[1] : '❔'}</i><span><b>${v ? q[0] : 'Bilinmeyen yolcu'} · ${v}</b><small>${c} / ${(v + 1) * (v + 1)} kart</small></span><em>+%${v * 6}</em></div>`; }).join('') + '</div>';
     } else h = `<p class="g-note">${achN()} / ${ACH.length} başarım · her biri +%3 üretim</p><div class="g-grid">` + ACH.map((a) => `<div class="g-item${s.ach[a[0]] ? ' on' : ''}" style="min-height:44px${s.ach[a[0]] ? '' : ';opacity:.5'}"><i>${s.ach[a[0]] ? '🏆' : '▫️'}</i><span><b>${a[1]}</b></span></div>`).join('') + '</div>';
     el.innerHTML = h; live();
   }
@@ -113,22 +115,23 @@
     if (a === 'buy') { if (buy(+x, qty(+x))) G.sfx('tap'); }
     if (a === 'up') { const c = upCost(x); if (s.t >= c && up(x) < UP[x][5]) { s.t -= c; s.up[x] = up(x) + 1; G.sfx('ok'); } }
     if (a === 'shop') { const c = SHOP[x][3](); if (s.gear >= c) { s.gear -= c; G.sfx('ok'); if (x === 'atla') add(cache * 3600); if (x === 'coskun') boost(3, 600); if (x === 'damga') s.stamp++; } }
-    if (a === 'ord') { const o = s.orders[x]; if (prog(o) >= o.g) { const w = o.w + tr('carkci'); s.gear += w; s.gearAll += w; s.done++; s.orders[x] = newOrder(); G.sfx('coin'); } else if (s.gear >= 1) { s.gear--; s.orders[x] = newOrder(); } else G.toast('Değiştirmek için 1 çark gerekli'); }
+    if (a === 'ord') { const o = s.orders[x]; if (prog(o) >= o.g) { const w = o.w + tr('carkci'); s.gear += w; s.gearAll += w; s.done++; G.xp(5); s.orders[x] = newOrder(); G.sfx('coin'); } else if (s.gear >= 1) { s.gear--; s.orders[x] = newOrder(); } else G.toast('Değiştirmek için 1 çark gerekli'); }
     if (a === 'tree') { const c = TREE[x][3][tr(x)]; if (c != null && s.kr - s.krs >= c) { s.krs += c; s.tree[x] = tr(x) + 1; G.sfx('up'); } }
     if (a === 'reset') return G.ask(`Saatler, yükseltmeler ve çağ sıfırlanır; <b>${n(krGain())} Kronon</b> alırsın. Çark, başarım ve kalıcı geliştirmeler kalır.`, 'Sıfırla', reset);
     recalc(); render();
   }
   const boost = (m, sec) => { const b = s.boost.find((q) => q.m === m); if (b) b.s += sec; else s.boost.push({ m, s: sec }); };
-  function reset() { const g = krGain(); s.kr += g; s.resets++; Object.assign(s, fresh()); s.era = Math.min(ERA.length - 1, tr('hafiza')); s.t = tr('miras') ? 100 * Math.pow(30, tr('miras')) : 0; s.boost = []; s.orders = [newOrder(), newOrder(), newOrder()]; recalc(); G.theme(ERA[s.era][1]); G.sfx('win'); G.toast(`+${n(g)} Kronon`); render(); G.save(); }
+  function reset() { const g = krGain(); s.kr += g; s.resets++; G.xp(30); Object.assign(s, fresh()); s.era = Math.min(ERA.length - 1, tr('hafiza')); s.t = tr('miras') ? 100 * Math.pow(30, tr('miras')) : 0; s.boost = []; s.orders = [newOrder(), newOrder(), newOrder()]; recalc(); G.theme(ERA[s.era][1]); G.sfx('win'); G.toast(`+${n(g)} Kronon`); render(); G.save(); }
 
   body.addEventListener('click', (e) => { const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; render(); return; } const b = e.target.closest('[data-act]'); if (b && !b.disabled) act(b.dataset.act); });
   $('#clk').addEventListener('click', () => { add(click() * boostMul()); s.clicks++; s.wind = Math.min(1, s.wind + .045); G.sfx('tap'); live(); });
-  $('#era').addEventListener('click', () => { const c = ERA_COST[s.era + 1]; if (s.t < c) return; s.t -= c; s.era++; recalc(); G.theme(ERA[s.era][1]); G.sfx('win'); G.toast(`${ERA[s.era][0]} başladı: üretim ×3`); render(); });
+  $('#era').addEventListener('click', () => { const c = ERA_COST[s.era + 1]; if (s.t < c) return; s.t -= c; s.era++; G.xp(20); recalc(); G.theme(ERA[s.era][1]); G.sfx('win'); G.toast(`${ERA[s.era][0]} başladı: üretim ×3`); render(); });
 
   /* ---------- Zaman çatlağı ---------- */
   let riftIn = 45, riftEl = null, riftT = 0;
+  function card() { const i = Math.floor(Math.random() * YOL.length), v = ylv(i); s.yol[i] = (s.yol[i] || 0) + 1; recalc(); if (ylv(i) > v) G.toast(`Yolcu: ${YOL[i][0]} ${ylv(i)}. seviye!`); return YOL[i][0]; }
   function takeRift() {
-    if (!riftEl) return; riftEl.remove(); riftEl = null; s.rifts++; G.sfx('coin'); const r = Math.random();
+    if (!riftEl) return; riftEl.remove(); riftEl = null; s.rifts++; card(); G.xp(3); G.sfx('coin'); const r = Math.random();
     if (r < .35) { boost(6, 20); G.toast('Hızlı akış: 20 sn ×6'); } else if (r < .7) { const x = Math.max(50, cache * 600); add(x); G.toast(`Kayıp anlar: +${n(x)}`); } else if (r < .88) { s.wind = 1; boost(2, 60); G.toast('Yay tam kuruldu, 60 sn ×2'); } else { s.gear += 2; G.toast('+2 çark'); }
   }
   function showRift() { riftEl = document.createElement('button'); riftEl.className = 'at-rift'; riftEl.textContent = '🌀'; riftEl.setAttribute('aria-label', 'Zaman çatlağı'); riftEl.style.left = 5 + Math.random() * 70 + '%'; riftEl.style.top = 15 + Math.random() * 55 + '%'; riftEl.onclick = takeRift; $('#left').appendChild(riftEl); riftT = 13; }
@@ -154,6 +157,7 @@
     }
     if (!document.hidden) live();
   }, 200);
+  G.gift = (l) => { const c = [card(), card()], x = Math.max(200, cache * 900 * (1 + l * .03)); add(x); render(); return `+${n(x)} an ve 2 yolcu kartı: ${c.join(', ')}`; };
   G.autosave(() => s); render();
   G._t = { s, act, add, recalc, render };
 })();

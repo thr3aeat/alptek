@@ -26,8 +26,16 @@
   G.load = (def) => { const s = store.get('game:' + id, null); return s && typeof s === 'object' ? merge(def, s) : def; };
   store.set('lastGame', id);
   let locked = false, getter = null;
-  G.save = () => { if (!locked && getter) store.set('game:' + id, getter()); };
+  G.save = () => { if (dirtyP) { dirtyP = 0; keep(); } if (!locked && getter) store.set('game:' + id, getter()); };
   G.autosave = (fn, sec = 10) => { getter = fn; setInterval(G.save, sec * 1000); addEventListener('pagehide', G.save); document.addEventListener('visibilitychange', () => { if (document.hidden) G.save(); }); };
+
+  /* ---------- Oyuncu seviyesi: bütün oyunlarda ortak; her seviye bir hediye kutusu verir ---------- */
+  const PR = Object.assign({ xp: 0, lv: 1, box: 1, day: '' }, store.get('profile', {})), need = () => Math.floor(40 * Math.pow(PR.lv, 1.35));
+  const day = new Date(Date.now() + 108e5).toISOString().slice(0, 10), keep = () => store.set('profile', PR); let dirtyP = 0;
+  if (PR.day !== day) { PR.day = day; PR.box++; keep(); }
+  const chip = () => { const e = $('#gLvl'); if (e) { e.innerHTML = `<b>Sv ${PR.lv}</b>${PR.box ? ` 🎁${PR.box}` : ''}`; e.classList.toggle('on', !!PR.box); } };
+  G.profile = PR; G.xp = (v) => { PR.xp += v; let up = 0; while (PR.xp >= need()) { PR.xp -= need(); PR.lv++; PR.box++; up = 1; } dirtyP = 1; if (up) { keep(); chip(); toast(`Oyuncu seviyen ${PR.lv} oldu! Hediye kutusu kazandın 🎁`); G.sfx('win'); } };
+  const lvlBox = () => { const p = Math.floor(PR.xp / need() * 100); G.modal(`Oyuncu seviyesi ${PR.lv}`, `<div class="g-xp"><i style="width:${p}%"></i></div><p>Sonraki seviye: ${Math.floor(PR.xp)} / ${need()} puan. Puanı bütün oyunlardan kazanırsın; kutuyu istediğin oyunda açabilirsin.</p><p>${PR.box ? `<b>${PR.box}</b> hediye kutun var.` : 'Kutun kalmadı. Seviye atlayınca ve her gün yeni kutu gelir.'}</p>`, [{ t: 'Kapat' }, { t: 'Kutu aç 🎁', p: 1, dis: !PR.box || !G.gift, fn: () => { PR.box--; keep(); const r = G.gift(PR.lv); G.sfx('up'); G.save(); chip(); G.modal('Hediye kutusu', `<div class="g-big">🎁</div><p style="font-size:1.15rem;color:#fff">${r}</p>`, [{ t: 'Süper', p: 1 }]); } }]); };
 
   /* ---------- Ses: kısa arayüz bipleri, kapatılabilir ---------- */
   const conf = store.get('game:conf', { sound: true });
@@ -43,10 +51,10 @@
 
   /* ---------- İskelet ---------- */
   G.shell = (theme, help) => {
-    root.innerHTML = `<div class="g-bar"><div class="g-hud" id="gHud"></div><div class="g-btns"><button class="icon-btn" id="gHelp" aria-label="Nasıl oynanır" title="Nasıl oynanır">?</button><button class="icon-btn" id="gFull" aria-label="Tam ekran" title="Tam ekran">${ico('max')}</button><button class="icon-btn" id="gSet" aria-label="Oyun ayarları" title="Ayarlar">${ico('sliders')}</button></div></div><div class="g-body" id="gBody"></div>`;
+    root.innerHTML = `<div class="g-bar"><div class="g-hud" id="gHud"></div><div class="g-btns"><button class="g-lvl" id="gLvl" aria-label="Oyuncu seviyesi ve hediyeler"></button><button class="icon-btn" id="gHelp" aria-label="Nasıl oynanır" title="Nasıl oynanır">?</button><button class="icon-btn" id="gFull" aria-label="Tam ekran" title="Tam ekran">${ico('max')}</button><button class="icon-btn" id="gSet" aria-label="Oyun ayarları" title="Ayarlar">${ico('sliders')}</button></div></div><div class="g-body" id="gBody"></div>`;
     G.theme(theme);
     $('#gHelp').onclick = () => G.modal('Nasıl oynanır?', help, [{ t: 'Anladım', p: 1 }]);
-    $('#gSet').onclick = settings;
+    $('#gSet').onclick = settings; $('#gLvl').onclick = lvlBox; chip();
     $('#gFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else { const f = root.requestFullscreen || root.webkitRequestFullscreen; if (f) { const r = f.call(root); if (r && r.catch) r.catch(() => {}); } else toast('Bu tarayıcıda tam ekran yok'); } };
     G.body = $('#gBody');
     return G.body;

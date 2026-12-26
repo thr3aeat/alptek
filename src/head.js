@@ -5,10 +5,10 @@
   R.setAttribute('data-theme', s.theme || (w.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
   // Kullanıcının seçtiği renkler: hazır tema ya da özel (#rrggbb)
   w.__look = function (p) {
-    var a = p.accent || 'violet', st = R.style, hex = /^#[0-9a-f]{6}$/i, v = ['--a1', '--a2', '--a1rgb'], i;
-    R.removeAttribute('data-accent'); for (i = 0; i < 3; i++) st.removeProperty(v[i]);
-    if (hex.test(a)) { var n = parseInt(a.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], m = []; for (i = 0; i < 3; i++) m.push(Math.round(c[i] + (255 - c[i]) * .4)); st.setProperty(v[0], a); st.setProperty(v[1], 'rgb(' + m.join(',') + ')'); st.setProperty(v[2], c.join(',')); }
-    else if (a !== 'violet') R.setAttribute('data-accent', a);
+    var a = p.accent || 'sari', st = R.style, hex = /^#[0-9a-f]{6}$/i, v = ['--a1', '--a2', '--a1rgb', '--on'], i;
+    R.removeAttribute('data-accent'); for (i = 0; i < 4; i++) st.removeProperty(v[i]);
+    if (hex.test(a)) { var n = parseInt(a.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], m = []; for (i = 0; i < 3; i++) m.push(Math.round(c[i] + (255 - c[i]) * .4)); st.setProperty(v[0], a); st.setProperty(v[1], 'rgb(' + m.join(',') + ')'); st.setProperty(v[2], c.join(',')); st.setProperty(v[3], c[0] * .3 + c[1] * .59 + c[2] * .11 > 125 ? '#17231d' : '#ffffff'); }
+    else if (a !== 'sari') R.setAttribute('data-accent', a);
     R.className = R.className.replace(/ ?clock-c/g, ''); if (p.clock && hex.test(p.clock)) { st.setProperty('--clock', p.clock); R.className += ' clock-c'; }
   };
   w.__look(s);
@@ -24,9 +24,9 @@
   var k = (L ? ' lite' : '') + (S ? ' slow' : '') + (B ? ' board' : '');
   if (!sup || !CSS.supports('inset', '0')) k += ' nogap';
   R.className += k;
-  if (!L && !S) {
+  if (!S) {
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.media = 'print'; l.onload = function () { l.media = 'all'; };
-    l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap';
+    l.href = 'https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400..800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap';
     document.head.appendChild(l);
   }
 })();
