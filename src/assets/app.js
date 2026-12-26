@@ -155,12 +155,15 @@
   function zonedToUtc(y, mo, d, h, mi, tz) { const guess = Date.UTC(y, mo - 1, d, h, mi); const off = tzOffsetMin(tz, guess); let r = guess - off * 60000; const off2 = tzOffsetMin(tz, r); if (off2 !== off) r = guess - off2 * 60000; return r; }
   function fullscreen(el) {
     if (document.fullscreenElement) { document.exitFullscreen(); return; }
-    const fake = () => { el.classList.toggle('fs'); document.body.classList.toggle('has-fs', el.classList.contains('fs')); if (window.AT.onFs) window.AT.onFs(); }; // iPhone: gerçek tam ekran yok
+    const fake = () => { el.classList.toggle('fs'); document.body.classList.toggle('has-fs', el.classList.contains('fs')); if (window.AT.onFs) window.AT.onFs(); let ev; try { ev = new Event('resize'); } catch (e) { ev = document.createEvent('Event'); ev.initEvent('resize', false, false); } window.dispatchEvent(ev); }; // iPhone: gerçek tam ekran yok
     const rq = el.requestFullscreen; if (el.classList.contains('fs') || !rq) return fake();
-    const r = rq.call(el); if (r && r.catch) r.catch(fake);
+    const open = () => { if (!document.fullscreenElement && !el.classList.contains('fs')) fake(); }; // tarayıcı izin vermezse ya da sessiz kalırsa sayfa içi tam ekran
+    try { const r = rq.call(el); if (r && r.catch) r.catch(open); } catch (e) { return open(); }
+    setTimeout(open, 900);
   }
   let wake = null;
   document.addEventListener('fullscreenchange', async () => {
+    if (document.fullscreenElement) { $$('.fs').forEach((e) => e.classList.remove('fs')); document.body.classList.remove('has-fs'); }
     try { if (document.fullscreenElement && navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); else if (wake) { wake.release(); wake = null; } } catch (e) {}
   });
 

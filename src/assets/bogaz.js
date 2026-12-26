@@ -107,7 +107,8 @@
     if (h) { if (h[4] === 'sun') lapse = 10; if (h[4] === 'boat') boat.horn = 4; if (h[4] === 'cat') cat.j = 1; if (h[4] === 'kid') kids[h[5]].j = 1; if (h[4] === 'cloud') clouds[h[5]].rain = 5; return; }
     for (let i = homes.length - 1; i >= 0; i--) { const q = homes[i]; if (p.px > q[0] && p.px < q[0] + q[2] && p.py > q[1] && p.py < q[1] + q[3]) { lit[q[4]] = !(lit[q[4]] == null ? k < .55 : lit[q[4]]); if (still) frame(0); return; } } };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  addEventListener('resize', size); size();
+  const fsB = document.getElementById('hvFs'), onSize = () => { size(); if (fsB) fsB.textContent = document.fullscreenElement === box || box.classList.contains('fs') ? 'Tam ekrandan çık' : 'Tam ekran saat'; };
+  addEventListener('resize', onSize); document.addEventListener('fullscreenchange', () => { onSize(); setTimeout(onSize, 250); }); size();
   if ('IntersectionObserver' in window) new IntersectionObserver((e) => { seen = e[0].isIntersecting; }).observe(box);
   if (still) setInterval(() => frame(0), 3e4);
   else requestAnimationFrame(function go(t) { requestAnimationFrame(go); const gap = LITE() ? 160 : 55; if (!seen || document.hidden || t - last < gap) return; const dt = Math.min(.25, (t - last) / 1000); last = t; frame(dt); });
